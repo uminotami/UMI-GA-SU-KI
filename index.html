@@ -794,6 +794,7 @@
         const raw = localStorage.getItem(SHARED_CONFIG_KEY);
         if (!raw) return;
         const c = JSON.parse(raw);
+        if (['run', 'start', 'race'].includes(c.appMode)) state.appMode = c.appMode;
         if (Number.isFinite(c.baseWindDir)) state.baseWindDir = c.baseWindDir;
         if (Number.isFinite(c.baseTackAngle)) state.baseTackAngle = c.baseTackAngle;
         const total = ((c.startTimerBaseMin || 3) * 60 + (c.startTimerFreeSec || 10));
@@ -803,197 +804,9 @@
       } catch (e) {}
     }
 
-    function renderRegistrySummary() {
-      const el = document.getElementById('viewer-reg-summary');
-      if (!el) return;
-      try {
-        const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          const list = (p.loggers || []).filter(l => l.active && l.sail && l.sail.trim());
-          el.textContent = list.length ? `登録済出艇: ${list.length}台` : '登録済出艇: 0台';
-          return;
-        }
-      } catch (e) {}
-      el.textContent = '登録済出艇: 10台（初期マスター）';
-    }
-
-    function worldToScreen(wx, wy) {
-      const ppm = state.basePixelsPerMeter * state.zoom;
-      return { sx: seaW * 0.5 + (wx - state.camX) * ppm, sy: seaH * 0.5 - (wy - state.camY) * ppm };
-    }
-    function screenToWorld(sx, sy) {
-      const ppm = state.basePixelsPerMeter * state.zoom;
-      return { wx: state.camX + (sx - seaW * 0.5) / ppm, wy: state.camY - (sy - seaH * 0.5) / ppm };
-    }
-
-    function fitCourseToView() {
-      const ids = state.appMode === 'start' ? ['Pin', 'RC'] : MARK_ORDER;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      ids.forEach(id => {
-        const m = state.marks[id];
-        if (!m || !m.active) return;
-        minX = Math.min(minX, m.x); maxX = Math.max(maxX, m.x);
-        minY = Math.min(minY, m.y); maxY = Math.max(maxY, m.y);
-      });
-      if (!Number.isFinite(minX)) return;
-      state.camX = (minX + maxX) * 0.5;
-      state.camY = (minY + maxY) * 0.5;
-      const ppmFit = Math.min(Math.max(120, seaW * 0.78) / Math.max(40, maxX - minX + 90), Math.max(120, seaH * 0.80) / Math.max(40, maxY - minY + 90));
-      state.basePixelsPerMeter = Math.max(0.25, ppmFit);
-      state.zoom = 1.0;
-      updateZoomUI();
-    }
-
-    function updateZoomUI() {
-      const zl = document.getElementById('zoom-label');
-      if (zl) zl.textContent = state.zoom >= 10 ? `${state.zoom.toFixed(0)}x` : `${state.zoom.toFixed(1)}x`;
-      const ppm = state.basePixelsPerMeter * state.zoom;
-      const choices = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2];
-      let chosen = choices[choices.length - 1];
-      for (const c of choices) {
-        const px = c * ppm;
-        if (px >= 36 && px <= 140) { chosen = c; break; }
-        if (px > 140) chosen = c;
-      }
-      const st = document.getElementById('scale-text');
-      const sb = document.getElementById('scale-bar-line');
-      if (st) st.textContent = chosen < 1 ? `${Math.round(chosen * 100)}cm` : `${chosen}m`;
-      if (sb) sb.style.width = `${Math.max(18, Math.min(150, chosen * ppm))}px`;
-    }
-
-    function updateLegendForColorMode() {
-      const lt = document.getElementById('legend-title');
-      const lb = document.getElementById('legend-bar');
-      const ll = document.getElementById('legend-labels');
-      if (!lt || !lb || !ll) return;
-      if (state.colorMode === 'axis') {
-        lt.textContent = '理想針路からの偏差（上マーク方向が +）';
-        lb.className = 'legend-bar';
-        ll.innerHTML = `<span style="color:var(--red);">-12° ヘダー</span><span style="color:var(--text-sub);">±0° 基準</span><span style="color:var(--green);">+12° リフト</span>`;
-      } else if (state.colorMode === 'sog') {
-        lt.textContent = '艇速ヒートマップ (SOG)';
-        lb.className = 'legend-bar sog';
-        ll.innerHTML = `<span style="color:#60a5fa;">2.0kt</span><span style="color:var(--green);">3.8kt</span><span style="color:var(--red);">5.6kt</span>`;
-      } else {
-        lt.textContent = '艇ごとの識別カラーで表示中';
-        lb.className = 'legend-bar';
-        ll.innerHTML = `<span style="color:var(--text-sub);">セール色分け</span><span style="color:var(--yellow);">OCS黄色点滅</span>`;
-      }
-    }
-
-    /**
-     * LIVE受信中の艇データから基準風軸に対する1位艇を特定し、
-     * 風軸直交のポテンシャルライン（ラインのみ・文字ラベルなし）を描画する
-     */
-    function drawLeaderPotentialLine() {
-      const leaderLabelEl = document.getElementById('potential-leader-label');
-      if (!state.showPotentialLine) {
-        if (leaderLabelEl) leaderLabelEl.textContent = 'OFF';
-        return;
-      }
-      if (!state.liveBoats.length) {
-        if (leaderLabelEl) leaderLabelEl.textContent = '---';
-        return;
-      }
-      if (state.appMode !== 'run' && state.cdRunning && state.cdRemainingSec > 0) {
-        if (leaderLabelEl) leaderLabelEl.textContent = 'スタート前';
-        return;
-      }
-
-      const wRad = state.baseWindDir * Math.PI / 180;
-      const ux = Math.sin(wRad), uy = Math.cos(wRad);
-      const hasFilter = state.visibleBoatIds && state.visibleBoatIds.size > 0;
-      const candidates = state.liveBoats
-        .filter(b => !hasFilter || state.visibleBoatIds.has(b.id))
-        .map(b => {
-          const pos = (Number.isFinite(b.x) && Number.isFinite(b.y))
-            ? { x: b.x, y: b.y }
-            : (Number.isFinite(b.lat) && Number.isFinite(b.lon) ? latLonToLocal(b.lat, b.lon) : null);
-          if (!pos) return null;
-          const proj = pos.x * ux + pos.y * uy;
-          const score = Number.isFinite(b.score) ? b.score : proj;
-          return { boat: b, x: pos.x, y: pos.y, score };
-        })
-        .filter(Boolean);
-
-      if (!candidates.length) {
-        if (leaderLabelEl) leaderLabelEl.textContent = '---';
-        return;
-      }
-
-      candidates.sort((a, b) => b.score - a.score);
-      const leader = candidates.find(c => !c.boat.finished && (c.boat.leg === undefined || c.boat.leg < 8)) || candidates[0];
-      const rankNum = Number.isFinite(leader.boat.rank) ? leader.boat.rank : 1;
-      if (leaderLabelEl) {
-        leaderLabelEl.textContent = `#${rankNum} ${leader.boat.sail || leader.boat.id || ''}`;
-      }
-
-      const perpX = Math.cos(wRad);
-      const perpY = -Math.sin(wRad);
-      const spanM = 900;
-      const pL = worldToScreen(leader.x - perpX * spanM, leader.y - perpY * spanM);
-      const pR = worldToScreen(leader.x + perpX * spanM, leader.y + perpY * spanM);
-
-      seaCtx.save();
-      seaCtx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
-      seaCtx.lineWidth = 5;
-      seaCtx.beginPath();
-      seaCtx.moveTo(pL.sx, pL.sy);
-      seaCtx.lineTo(pR.sx, pR.sy);
-      seaCtx.stroke();
-
-      seaCtx.strokeStyle = 'rgba(250, 204, 21, 0.88)';
-      seaCtx.lineWidth = 1.8;
-      seaCtx.setLineDash([8, 5]);
-      seaCtx.beginPath();
-      seaCtx.moveTo(pL.sx, pL.sy);
-      seaCtx.lineTo(pR.sx, pR.sy);
-      seaCtx.stroke();
-      seaCtx.restore();
-    }
-
-    function renderMap() {
-      seaCtx.clearRect(0, 0, seaW, seaH);
-      const ppm = state.basePixelsPerMeter * state.zoom;
-      if (state.showGrid) {
-        let step = 50;
-        if (ppm >= 90) step = 0.5; else if (ppm >= 40) step = 1; else if (ppm >= 18) step = 2;
-        else if (ppm >= 8) step = 5; else if (ppm >= 4) step = 10; else if (ppm >= 1.8) step = 20;
-        const tl = screenToWorld(0, 0), br = screenToWorld(seaW, seaH);
-        seaCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)'; seaCtx.lineWidth = 1;
-        seaCtx.beginPath();
-        for (let x = Math.floor(tl.wx / step) * step; x <= Math.ceil(br.wx / step) * step; x += step) {
-          const { sx } = worldToScreen(x, 0); seaCtx.moveTo(sx, 0); seaCtx.lineTo(sx, seaH);
-        }
-        for (let y = Math.floor(br.wy / step) * step; y <= Math.ceil(tl.wy / step) * step; y += step) {
-          const { sy } = worldToScreen(0, y); seaCtx.moveTo(0, sy); seaCtx.lineTo(seaW, sy);
-        }
-        seaCtx.stroke();
-      }
-      const p = state.marks.Pin, r = state.marks.RC;
-      if (p.active && r.active) {
-        const sp = worldToScreen(p.x, p.y), sr = worldToScreen(r.x, r.y);
-        seaCtx.save(); seaCtx.strokeStyle = 'rgba(241, 245, 249, 0.72)'; seaCtx.lineWidth = 2; seaCtx.setLineDash([6, 5]);
-        seaCtx.beginPath(); seaCtx.moveTo(sp.sx, sp.sy); seaCtx.lineTo(sr.sx, sr.sy); seaCtx.stroke(); seaCtx.restore();
-      }
-
-      // 基準風軸に対する1位艇のポテンシャルライン（LIVE受信時）
-      drawLeaderPotentialLine();
-
-      MARK_ORDER.forEach(id => {
-        const m = state.marks[id];
-        if (!m || !m.active) return;
-        if (state.appMode === 'start' && id !== 'Pin' && id !== 'RC') return;
-        const { sx, sy } = worldToScreen(m.x, m.y);
-        seaCtx.save();
-        seaCtx.fillStyle = m.color; seaCtx.strokeStyle = '#ffffff'; seaCtx.lineWidth = 2.2;
-        if (m.shape === 'square') { seaCtx.beginPath(); seaCtx.rect(sx - 6.5, sy - 6.5, 13, 13); seaCtx.fill(); seaCtx.stroke(); }
-        else { seaCtx.beginPath(); seaCtx.arc(sx, sy, 7, 0, Math.PI * 2); seaCtx.fill(); seaCtx.stroke(); }
-        seaCtx.font = '800 11px Inter, sans-serif'; seaCtx.textAlign = 'center'; seaCtx.textBaseline = 'bottom';
-        seaCtx.lineWidth = 3; seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.9)'; seaCtx.strokeText(m.label, sx, sy - 10);
-        seaCtx.fillStyle = '#f8fafc'; seaCtx.fillText(m.label, sx, sy - 10);
-        seaCtx.restore();
+    function syncModeButtonsUI() {
+      document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.appmode === state.appMode);
       });
     }
 
@@ -1129,12 +942,20 @@
       window.addEventListener('resize', resizeCanvases);
       window.addEventListener('storage', e => {
         if (e.key === REGISTRY_STORAGE_KEY) renderRegistrySummary();
-        if (e.key === SHARED_CONFIG_KEY) { loadSharedConfig(); updateHeader(); renderMap(); }
+        if (e.key === SHARED_CONFIG_KEY) {
+          const prevMode = state.appMode;
+          loadSharedConfig();
+          syncModeButtonsUI();
+          if (prevMode !== state.appMode) fitCourseToView();
+          updateHeader();
+          renderMap();
+        }
       });
     }
 
     window.onload = function () {
       loadSharedConfig();
+      syncModeButtonsUI();
       setPanelOpen(window.innerWidth > 768);
       renderRegistrySummary();
       bindEvents();
