@@ -2256,38 +2256,6 @@
           seaCtx.strokeStyle = 'rgba(52,211,153,0.34)'; seaCtx.beginPath(); seaCtx.moveTo(sm1.sx, sm1.sy); seaCtx.lineTo(sr2.sx, sr2.sy); seaCtx.stroke();
           seaCtx.restore();
         }
-
-        // ゲート通過後の右海面ブローゾーン（センターライン+20m〜右レイライン側・文字ラベルなし）
-        const hasLeg4Boat = state.boats.some(b => {
-          const ptNow = getPtAt(b, state.currentTime);
-          return ptNow && ptNow.leg >= 7;
-        });
-        if (hasLeg4Boat && fp.active && fb.active && m4p.active) {
-          const tRad = state.baseTackAngle * Math.PI / 180;
-          const tanT = Math.tan(tRad);
-          const gateY = m4p.y;
-          const finY = (fp.y + fb.y) * 0.5;
-          const rightEdgeTopX = Math.max(fp.x, fb.x);
-          const rightEdgeBotX = rightEdgeTopX + Math.max(0, finY - gateY) * tanT;
-          const g1 = worldToScreen(midX + 20, gateY);
-          const g2 = worldToScreen(rightEdgeBotX, gateY);
-          const g3 = worldToScreen(rightEdgeTopX, finY);
-          const g4 = worldToScreen(midX + 20, finY);
-          seaCtx.save();
-          seaCtx.fillStyle = 'rgba(52, 211, 153, 0.065)';
-          seaCtx.strokeStyle = 'rgba(52, 211, 153, 0.26)';
-          seaCtx.lineWidth = 1.1;
-          seaCtx.setLineDash([5, 5]);
-          seaCtx.beginPath();
-          seaCtx.moveTo(g1.sx, g1.sy);
-          seaCtx.lineTo(g2.sx, g2.sy);
-          seaCtx.lineTo(g3.sx, g3.sy);
-          seaCtx.lineTo(g4.sx, g4.sy);
-          seaCtx.closePath();
-          seaCtx.fill();
-          seaCtx.stroke();
-          seaCtx.restore();
-        }
       }
 
       const trailStart = state.trailDurationSec === null ? state.simStartTime : state.currentTime - state.trailDurationSec;
