@@ -806,6 +806,109 @@
             </div>
           </div>
 
+          <div class="shift-summary-box">
+            <div><div class="ss-label">基準風軸</div><div id="sum-base-wind" class="ss-val">000°</div></div>
+            <div><div class="ss-label">左海面シフト</div><div class="ss-val" style="color:var(--text-sub);">--</div></div>
+            <div><div class="ss-label">右海面シフト</div><div class="ss-val" style="color:var(--text-sub);">--</div></div>
+          </div>
+
+          <div class="boat-filter-bar">
+            <label class="chk-label">
+              <input id="toggle-all-boats-chk" class="boat-chk" type="checkbox" disabled />
+              <span>全体を表示 / 非表示</span>
+            </label>
+            <span id="visible-boats-count" class="filter-count">0 / 0艇</span>
+          </div>
+
+          <div class="boat-filter-bar">
+            <label class="chk-label">
+              <input id="toggle-potential-line-chk" class="boat-chk" type="checkbox" checked />
+              <span>1位ポテンシャルライン（風軸直交）</span>
+            </label>
+            <span id="potential-leader-label" class="filter-count" style="color:var(--yellow);">---</span>
+          </div>
+
+          <div class="live-empty-box">
+            <div class="live-status-dot" aria-hidden="true"></div>
+            <div class="live-empty-title">GPSロガー未接続（LIVE受信待機中）</div>
+            <div class="live-empty-desc">
+              LIVE画面では実ロガー受信まで海面に艇を表示しません。<br>
+              <span id="live-reg-summary" style="color:var(--accent); font-weight:800;"></span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+              <a href="loggers.html" data-nav-link="loggers.html" data-nav-title="ロガー登録・選手名簿" class="gps-place-btn avg">📡 ロガー登録へ</a>
+              <a href="history.html?session=demo" data-nav-link="history.html?session=demo" data-nav-title="過去データ・デモ再生" class="gps-place-btn">▶ デモ再生へ</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-marks" class="tab-body">
+          <div class="cfg-card">
+            <div class="cfg-head">
+              <div class="cfg-title">📍 マーク座標 &amp; GPS設置</div>
+              <button id="reset-marks-btn" class="chip-btn" type="button">初期配置に戻す</button>
+            </div>
+            <div class="cfg-desc">
+              マークはドラッグで微調整できます。iPhone測位では「5秒平均」ボタンで静止平均を取ると誤差を抑えられます。
+            </div>
+          </div>
+          <div id="marks-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+        </div>
+
+        <div id="tab-settings" class="tab-body">
+          <div class="cfg-card">
+            <div class="cfg-head">
+              <div class="cfg-title">📏 ロガー〜バウ（艇首）距離</div>
+              <span id="bow-offset-badge" class="cfg-badge">1.0m 補正</span>
+            </div>
+            <div class="num-input-row">
+              <span>バウ距離:</span>
+              <input id="bow-offset-input" class="num-input" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="1.0" />
+              <span>m</span>
+            </div>
+            <div class="chip-row" id="bow-preset-row">
+              <button class="chip-btn" data-bow="0.0" type="button">0.0m</button>
+              <button class="chip-btn" data-bow="0.5" type="button">0.5m</button>
+              <button class="chip-btn active" data-bow="1.0" type="button">1.0m</button>
+              <button class="chip-btn" data-bow="1.5" type="button">1.5m</button>
+              <button class="chip-btn" data-bow="2.0" type="button">2.0m</button>
+              <button class="chip-btn" data-bow="2.5" type="button">2.5m</button>
+            </div>
+          </div>
+
+          <div class="cfg-card">
+            <div class="cfg-head">
+              <div class="cfg-title">⏱ スタートタイマー設定</div>
+              <span id="timer-total-badge" class="cfg-badge">合計 03:10</span>
+            </div>
+            <div class="chip-row" id="timer-min-row">
+              <button class="chip-btn" data-tmin="15" type="button">15分</button>
+              <button class="chip-btn" data-tmin="10" type="button">10分</button>
+              <button class="chip-btn" data-tmin="5" type="button">5分</button>
+              <button class="chip-btn active" data-tmin="3" type="button">3分</button>
+            </div>
+            <div class="num-input-row">
+              <span>フリー秒: ＋</span>
+              <input id="timer-free-sec-input" class="num-input" type="number" inputmode="numeric" step="1" min="0" max="599" value="10" />
+              <span>秒</span>
+            </div>
+            <div class="chip-row" id="timer-sec-row">
+              <button class="chip-btn" data-tsec="0" type="button">0s</button>
+              <button class="chip-btn" data-tsec="5" type="button">5s</button>
+              <button class="chip-btn active" data-tsec="10" type="button">10s</button>
+              <button class="chip-btn" data-tsec="15" type="button">15s</button>
+              <button class="chip-btn" data-tsec="30" type="button">30s</button>
+            </div>
+            <div class="panel-cd-bar">
+              <span id="panel-cd-val" class="panel-cd-val">03:10</span>
+              <div class="cd-actions">
+                <button id="panel-cd-toggle" class="cd-btn primary" type="button">開始</button>
+                <button id="panel-cd-reset" class="cd-btn" type="button">リセット</button>
+                <button id="panel-cd-sound" class="cd-btn sound-on" type="button">🔔 音</button>
+              </div>
+            </div>
+          </div>
+
           <div class="cfg-card">
             <div class="cfg-head">
               <div class="cfg-title">🚩 スタートリコール解消法</div>
@@ -1034,6 +1137,7 @@
     function saveSharedConfig() {
       try {
         localStorage.setItem(SHARED_CONFIG_KEY, JSON.stringify({
+          appMode: state.appMode,
           startTimerBaseMin: state.startTimerBaseMin,
           startTimerFreeSec: state.startTimerFreeSec,
           recallRule: state.recallRule,
@@ -1054,6 +1158,7 @@
         const raw = localStorage.getItem(SHARED_CONFIG_KEY);
         if (!raw) return;
         const c = JSON.parse(raw);
+        if (['run', 'start', 'race'].includes(c.appMode)) state.appMode = c.appMode;
         if (Number.isFinite(c.startTimerBaseMin)) state.startTimerBaseMin = c.startTimerBaseMin;
         if (Number.isFinite(c.startTimerFreeSec)) state.startTimerFreeSec = c.startTimerFreeSec;
         if (c.recallRule && RECALL_BADGES[c.recallRule]) state.recallRule = c.recallRule;
@@ -1413,6 +1518,7 @@
       document.querySelectorAll('#live-mode-group .live-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.livemode === mode));
       const subEl = document.getElementById('live-mode-sub');
       if (subEl) subEl.textContent = mode === 'race' ? '(レース)' : (mode === 'start' ? '(スタート)' : '(走り・標準)');
+      saveSharedConfig();
       fitCourseToView();
       updateHeader();
       renderMap();
