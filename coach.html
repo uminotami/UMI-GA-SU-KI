@@ -277,6 +277,7 @@
       cursor: pointer;
     }
     .cd-btn.primary { border-color: var(--accent); background: rgba(56, 189, 248, 0.22); color: var(--accent); }
+    .cd-btn.voice-on { border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.2); color: var(--accent); }
     .cd-btn.sound-on { border-color: rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.16); color: var(--green); }
 
     @keyframes pulse {
@@ -722,7 +723,7 @@
             <div class="cd-actions">
               <button id="hud-cd-toggle" class="cd-btn primary" type="button">開始</button>
               <button id="hud-cd-reset" class="cd-btn" type="button">↺ リセット</button>
-              <button id="hud-cd-sound" class="cd-btn sound-on" type="button">🔔 音ON</button>
+              <button id="hud-cd-sound" class="cd-btn" type="button">🔕 消音</button>
             </div>
           </div>
 
@@ -904,7 +905,7 @@
               <div class="cd-actions">
                 <button id="panel-cd-toggle" class="cd-btn primary" type="button">開始</button>
                 <button id="panel-cd-reset" class="cd-btn" type="button">リセット</button>
-                <button id="panel-cd-sound" class="cd-btn sound-on" type="button">🔔 音</button>
+                <button id="panel-cd-sound" class="cd-btn" type="button">🔕 消音</button>
               </div>
             </div>
           </div>
@@ -1054,7 +1055,7 @@
       cdRemainingSec: 190,
       cdEndEpochMs: null,
       cdLastWholeSec: null,
-      cdSoundOn: true,
+      cdSoundMode: 'mute', // 'mute' | 'voice' | 'beep'（デフォルトは消音）
       showLaylines: true,
       showGrid: true,
       showPotentialLine: true,
@@ -1115,13 +1116,14 @@
     }
 
     function playBeep(freq = 880, durMs = 140, gainLevel = 0.12) {
-      if (!state.cdSoundOn) return;
+      if (state.cdSoundMode === 'mute') return;
       try {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           audioCtx = new AC();
         }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         osc.frequency.value = freq;
@@ -1132,6 +1134,75 @@
         g.gain.exponentialRampToValueAtTime(0.0001, now + durMs / 1000);
         osc.stop(now + durMs / 1000 + 0.02);
       } catch (e) {}
+    }
+
+    function unlockCountdownAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+      } catch (e) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+    }
+
+    function speakCountdownText(text) {
+      if (state.cdSoundMode !== 'voice') return;
+      try {
+        if (!('speechSynthesis' in window)) {
+          playBeep(760, 140, 0.11);
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        u.rate = 1.08;
+        u.pitch = 1.0;
+        u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function isCountdownCueSecond(sec) {
+      if (sec === 0) return true;
+      if (sec >= 60 && sec % 60 === 0) return true;
+      if (sec < 60 && sec >= 10 && sec % 10 === 0) return true;
+      if (sec >= 1 && sec <= 9) return true;
+      return false;
+    }
+
+    /**
+     * 残り秒数に応じたカウントダウン通知（音声 / ビープ）を実行
+     * - 00秒（1分以上）: 残り分「#分」 / ビープ
+     * - 50〜10秒（10秒刻み）: 残り秒「#秒」 / ビープ
+     * - 9〜1秒: 数字のみ「9〜1」 / ビープ
+     * - 0秒: 共通でビープ音
+     */
+    function triggerCountdownCue(wholeSec) {
+      if (state.cdSoundMode === 'mute') return;
+      if (wholeSec === 0) {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        playBeep(1046, 520, 0.18);
+        return;
+      }
+      if (wholeSec >= 60 && wholeSec % 60 === 0) {
+        if (state.cdSoundMode === 'voice') speakCountdownText(`${wholeSec / 60}分`);
+        else playBeep(880, 220, 0.13);
+      } else if (wholeSec < 60 && wholeSec >= 10 && wholeSec % 10 === 0) {
+        if (state.cdSoundMode === 'voice') speakCountdownText(`${wholeSec}秒`);
+        else playBeep(820, 170, 0.12);
+      } else if (wholeSec >= 1 && wholeSec <= 9) {
+        const COUNT_WORDS = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+        if (state.cdSoundMode === 'voice') speakCountdownText(COUNT_WORDS[wholeSec]);
+        else playBeep(660, 110, 0.11);
+      }
     }
 
     function saveSharedConfig() {
@@ -1158,7 +1229,6 @@
         const raw = localStorage.getItem(SHARED_CONFIG_KEY);
         if (!raw) return;
         const c = JSON.parse(raw);
-        if (['run', 'start', 'race'].includes(c.appMode)) state.appMode = c.appMode;
         if (Number.isFinite(c.startTimerBaseMin)) state.startTimerBaseMin = c.startTimerBaseMin;
         if (Number.isFinite(c.startTimerFreeSec)) state.startTimerFreeSec = c.startTimerFreeSec;
         if (c.recallRule && RECALL_BADGES[c.recallRule]) state.recallRule = c.recallRule;
@@ -1174,9 +1244,22 @@
     }
 
     function syncAccelUI() {
+      const winSec = Number.isFinite(state.startAccelWindowSec) ? Math.max(0, Math.round(state.startAccelWindowSec)) : 30;
       document.querySelectorAll('#accel-method-row .chip-btn, #live-accel-method-row .chip-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.amethod === state.startAccelMethod);
       });
+      document.querySelectorAll('#accel-win-row .chip-btn, #live-accel-win-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.awin, 10) === winSec);
+      });
+      const wt1 = document.getElementById('cfg-accel-win-title');
+      const wt2 = document.getElementById('live-accel-win-title');
+      if (wt1) wt1.textContent = String(winSec);
+      if (wt2) wt2.textContent = String(winSec);
+      const wi1 = document.getElementById('accel-win-input');
+      const wi2 = document.getElementById('live-accel-win-input');
+      if (wi1 && document.activeElement !== wi1) wi1.value = String(winSec);
+      if (wi2 && document.activeElement !== wi2) wi2.value = String(winSec);
+
       const tp = document.getElementById('accel-target-panel');
       if (tp) tp.style.display = state.startAccelMethod === 'target' ? 'flex' : 'none';
 
@@ -1189,22 +1272,8 @@
       const inp = document.getElementById('target-sog-input');
       if (inp && document.activeElement !== inp) inp.value = state.manualTargetSog.toFixed(1);
 
-      // 判定時間（0/5/10/20/30秒＋フリー秒）のUI同期
-      const winSec = Math.max(0, Math.round(state.startAccelWindowSec || 0));
-      const tLive = document.getElementById('live-accel-win-title');
-      const tCfg = document.getElementById('cfg-accel-win-title');
-      if (tLive) tLive.textContent = String(winSec);
-      if (tCfg) tCfg.textContent = String(winSec);
-      document.querySelectorAll('#accel-win-row .chip-btn, #live-accel-win-row .chip-btn').forEach(b => {
-        b.classList.toggle('active', parseInt(b.dataset.awin, 10) === winSec);
-      });
-      const wInp1 = document.getElementById('accel-win-input');
-      const wInp2 = document.getElementById('live-accel-win-input');
-      if (wInp1 && document.activeElement !== wInp1) wInp1.value = String(winSec);
-      if (wInp2 && document.activeElement !== wInp2) wInp2.value = String(winSec);
-
       const badgeTxt = state.startAccelMethod === 'target'
-        ? (state.targetSogMode === 'manual' ? `① ${state.manualTargetSog.toFixed(1)}kt (${winSec}s)` : `① 自動95% (${winSec}s)`)
+        ? (state.targetSogMode === 'manual' ? `① 目標 ${state.manualTargetSog.toFixed(1)}kt (${winSec}s)` : `① 自動 (${winSec}s)`)
         : `② 頭打ち (${winSec}s)`;
       const b1 = document.getElementById('accel-ref-badge');
       const b2 = document.getElementById('live-accel-badge');
@@ -1220,15 +1289,15 @@
       if (state.colorMode === 'axis') {
         lt.textContent = '理想針路からの偏差（上マーク方向が +）';
         lb.className = 'legend-bar';
-        ll.innerHTML = `<span style="color:var(--red);">-12° ヘダー</span><span style="color:var(--text-sub);">±0° 基準</span><span style="color:var(--green);">+12° リフト</span>`;
+        ll.innerHTML = '<span style="color:var(--red);">-12° ヘダー</span><span style="color:var(--text-sub);">±0° 基準</span><span style="color:var(--green);">+12° リフト</span>';
       } else if (state.colorMode === 'sog') {
         lt.textContent = '艇速ヒートマップ (SOG)';
         lb.className = 'legend-bar sog';
-        ll.innerHTML = `<span style="color:#60a5fa;">2.0kt</span><span style="color:var(--green);">3.8kt</span><span style="color:var(--red);">5.6kt</span>`;
+        ll.innerHTML = '<span style="color:#60a5fa;">2.0kt</span><span style="color:var(--green);">3.8kt</span><span style="color:var(--red);">5.6kt</span>';
       } else {
         lt.textContent = '艇ごとの識別カラーで表示中';
         lb.className = 'legend-bar';
-        ll.innerHTML = `<span style="color:var(--text-sub);">セール色分け</span><span style="color:var(--yellow);">OCS黄色点滅</span>`;
+        ll.innerHTML = '<span style="color:var(--text-sub);">セール色分け</span><span style="color:var(--yellow);">OCS黄色点滅</span>';
       }
     }
 
@@ -1486,13 +1555,18 @@
       if (panelToggle) panelToggle.textContent = tTxt;
       const hudSound = document.getElementById('hud-cd-sound');
       const panelSound = document.getElementById('panel-cd-sound');
+      const soundLabel = state.cdSoundMode === 'voice'
+        ? '🗣 音声'
+        : (state.cdSoundMode === 'beep' ? '🔔 ビープ' : '🔕 消音');
       if (hudSound) {
-        hudSound.textContent = state.cdSoundOn ? '🔔 音ON' : '🔕 消音';
-        hudSound.classList.toggle('sound-on', state.cdSoundOn);
+        hudSound.textContent = soundLabel;
+        hudSound.classList.toggle('voice-on', state.cdSoundMode === 'voice');
+        hudSound.classList.toggle('sound-on', state.cdSoundMode === 'beep');
       }
       if (panelSound) {
-        panelSound.textContent = state.cdSoundOn ? '🔔 音' : '🔕 音';
-        panelSound.classList.toggle('sound-on', state.cdSoundOn);
+        panelSound.textContent = soundLabel;
+        panelSound.classList.toggle('voice-on', state.cdSoundMode === 'voice');
+        panelSound.classList.toggle('sound-on', state.cdSoundMode === 'beep');
       }
     }
 
@@ -1766,8 +1840,16 @@
       }));
 
       const toggleCd = () => {
-        if (state.cdRunning) { state.cdRunning = false; state.cdEndEpochMs = null; }
-        else { state.cdRunning = true; state.cdEndEpochMs = Date.now() + state.cdRemainingSec * 1000; state.cdLastWholeSec = Math.ceil(state.cdRemainingSec); playBeep(660, 120, 0.09); }
+        if (state.cdRunning) {
+          state.cdRunning = false;
+          state.cdEndEpochMs = null;
+        } else {
+          unlockCountdownAudio();
+          state.cdRunning = true;
+          state.cdEndEpochMs = Date.now() + state.cdRemainingSec * 1000;
+          state.cdLastWholeSec = Math.ceil(state.cdRemainingSec);
+          if (state.cdSoundMode === 'beep') playBeep(660, 100, 0.08);
+        }
         updateCountdownUI();
       };
       const resetCd = () => {
@@ -1775,7 +1857,25 @@
         state.cdRemainingSec = state.startTimerBaseMin * 60 + state.startTimerFreeSec;
         updateCountdownUI();
       };
-      const toggleSound = () => { state.cdSoundOn = !state.cdSoundOn; updateCountdownUI(); };
+      const toggleSound = () => {
+        const order = ['mute', 'voice', 'beep'];
+        state.cdSoundMode = order[(order.indexOf(state.cdSoundMode) + 1) % order.length];
+        if (state.cdSoundMode === 'voice') {
+          unlockCountdownAudio();
+          speakCountdownText('音声オン');
+          showToast('カウントダウン：🗣 音声モード（0秒はビープ）');
+        } else if (state.cdSoundMode === 'beep') {
+          unlockCountdownAudio();
+          playBeep(740, 100, 0.09);
+          showToast('カウントダウン：🔔 ビープ音モード');
+        } else {
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+          showToast('カウントダウン：🔕 消音');
+        }
+        updateCountdownUI();
+      };
       document.getElementById('hud-cd-toggle').addEventListener('click', toggleCd);
       document.getElementById('panel-cd-toggle').addEventListener('click', toggleCd);
       document.getElementById('hud-cd-reset').addEventListener('click', resetCd);
@@ -1863,11 +1963,17 @@
       if (state.cdRunning && state.cdEndEpochMs) {
         state.cdRemainingSec = (state.cdEndEpochMs - Date.now()) / 1000;
         const whole = Math.ceil(state.cdRemainingSec);
-        if (state.cdLastWholeSec !== null && whole !== state.cdLastWholeSec) {
-          if (whole === state.startTimerBaseMin * 60 && state.startTimerFreeSec > 0) playBeep(784, 240, 0.14);
-          else if (whole === 60 || whole === 30) playBeep(880, 220, 0.13);
-          else if (whole <= 10 && whole >= 1) playBeep(660, 110, 0.11);
-          else if (whole === 0) playBeep(1046, 520, 0.18);
+        if (state.cdLastWholeSec !== null && whole < state.cdLastWholeSec) {
+          if (state.cdLastWholeSec > 0 && whole <= 0) {
+            triggerCountdownCue(0);
+          } else if (whole > 0) {
+            for (let s = whole; s < state.cdLastWholeSec; s++) {
+              if (isCountdownCueSecond(s)) {
+                triggerCountdownCue(s);
+                break;
+              }
+            }
+          }
           state.cdLastWholeSec = whole;
         }
         updateCountdownUI();
