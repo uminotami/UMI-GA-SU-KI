@@ -296,6 +296,11 @@
       font-weight: 800;
       cursor: pointer;
     }
+    .cd-sound-btn.voice {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
     .cd-sound-btn.muted {
       border-color: var(--border-light);
       background: var(--bg-input);
@@ -790,7 +795,7 @@
             <div class="cd-top">
               <div id="hud-cd-time" class="cd-time">00:15</div>
               <div id="hud-cd-status" class="cd-status">スタートまで (記録連動)</div>
-              <button id="cd-sound-btn" class="cd-sound-btn" type="button">🔔 音ON</button>
+              <button id="cd-sound-btn" class="cd-sound-btn muted" type="button">🔕 消音</button>
             </div>
           </div>
 
@@ -1002,7 +1007,7 @@
       currentTime: -15,
       isPlaying: true,
       playbackSpeed: 1,
-      soundOn: true,
+      soundMode: 'mute', // 'mute' | 'voice' | 'beep'（デフォルトは消音）
       lastCdWhole: null,
       panelOpen: true,
       fullscreenMap: false,
@@ -1063,13 +1068,14 @@
     }
 
     function playBeep(freq = 880, durMs = 140, gainLevel = 0.12) {
-      if (!state.soundOn) return;
+      if (state.soundMode === 'mute') return;
       try {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           audioCtx = new AC();
         }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         osc.frequency.value = freq; g.gain.value = gainLevel;
@@ -1077,6 +1083,91 @@
         const now = audioCtx.currentTime;
         osc.start(now); g.gain.exponentialRampToValueAtTime(0.0001, now + durMs / 1000); osc.stop(now + durMs / 1000 + 0.02);
       } catch (e) {}
+    }
+
+    function unlockCountdownAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+      } catch (e) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+    }
+
+    function speakCountdownText(text) {
+      if (state.soundMode !== 'voice') return;
+      try {
+        if (!('speechSynthesis' in window)) {
+          // 音声合成非対応ブラウザではビープへフォールバック
+          playBeep(760, 140, 0.11);
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        u.rate = state.playbackSpeed >= 2 ? 1.3 : 1.1;
+        u.pitch = 1.0;
+        u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function isCountdownCueSecond(sec) {
+      if (sec === 0) return true;
+      if (sec >= 60 && sec % 60 === 0) return true;
+      if (sec < 60 && sec >= 10 && sec % 10 === 0) return true;
+      if (sec >= 1 && sec <= 9) return true;
+      return false;
+    }
+
+    /**
+     * 残り秒数に応じたカウントダウン通知（音声 / ビープ）を実行
+     * - 00秒（1分以上）: 残り分「#分」 / ビープ
+     * - 50〜10秒（10秒刻み）: 残り秒「#秒」 / ビープ
+     * - 9〜1秒: 数字のみ「9〜1」 / ビープ
+     * - 0秒: 共通でビープ音
+     */
+    function triggerCountdownCue(wholeSec) {
+      if (state.soundMode === 'mute') return;
+      if (wholeSec === 0) {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        playBeep(1046, 520, 0.18);
+        return;
+      }
+      if (wholeSec >= 60 && wholeSec % 60 === 0) {
+        if (state.soundMode === 'voice') speakCountdownText(`${wholeSec / 60}分`);
+        else playBeep(880, 220, 0.13);
+      } else if (wholeSec < 60 && wholeSec >= 10 && wholeSec % 10 === 0) {
+        if (state.soundMode === 'voice') speakCountdownText(`${wholeSec}秒`);
+        else playBeep(820, 170, 0.12);
+      } else if (wholeSec >= 1 && wholeSec <= 9) {
+        const COUNT_WORDS = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+        if (state.soundMode === 'voice') speakCountdownText(COUNT_WORDS[wholeSec]);
+        else playBeep(660, 110, 0.10);
+      }
+    }
+
+    function syncSoundButtonUI() {
+      const btn = document.getElementById('cd-sound-btn');
+      if (!btn) return;
+      btn.classList.remove('muted', 'voice');
+      if (state.soundMode === 'voice') {
+        btn.textContent = '🗣 音声';
+        btn.classList.add('voice');
+      } else if (state.soundMode === 'beep') {
+        btn.textContent = '🔔 ビープ';
+      } else {
+        btn.textContent = '🔕 消音';
+        btn.classList.add('muted');
+      }
     }
 
     function loadSharedConfig() {
@@ -1114,9 +1205,18 @@
     }
 
     function syncAccelConfigUI() {
+      const winSec = Number.isFinite(state.startAccelWindowSec) ? Math.max(0, Math.round(state.startAccelWindowSec)) : 30;
       document.querySelectorAll('#accel-method-row .accel-chip').forEach(b => {
         b.classList.toggle('active', b.dataset.amethod === state.startAccelMethod);
       });
+      document.querySelectorAll('#accel-win-row .accel-mini-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.awin, 10) === winSec);
+      });
+      const winTitle = document.getElementById('accel-win-title');
+      if (winTitle) winTitle.textContent = String(winSec);
+      const winInp = document.getElementById('accel-win-input');
+      if (winInp && document.activeElement !== winInp) winInp.value = String(winSec);
+
       const tp = document.getElementById('accel-target-panel');
       if (tp) tp.style.display = state.startAccelMethod === 'target' ? 'flex' : 'none';
 
@@ -1129,20 +1229,10 @@
       const inp = document.getElementById('target-sog-input');
       if (inp && document.activeElement !== inp) inp.value = state.manualTargetSog.toFixed(1);
 
-      // 加速判定時間（0/5/10/20/30秒＋フリー秒）のUI同期
-      const winSec = Math.max(0, Math.round(state.startAccelWindowSec || 0));
-      const winTitle = document.getElementById('accel-win-title');
-      if (winTitle) winTitle.textContent = String(winSec);
-      document.querySelectorAll('#accel-win-row .accel-mini-btn').forEach(b => {
-        b.classList.toggle('active', parseInt(b.dataset.awin, 10) === winSec);
-      });
-      const winInp = document.getElementById('accel-win-input');
-      if (winInp && document.activeElement !== winInp) winInp.value = String(winSec);
-
       const badge = document.getElementById('accel-ref-badge');
       if (badge) {
         badge.textContent = state.startAccelMethod === 'target'
-          ? `① ${getEffectiveTargetSog().toFixed(2)}kt (${winSec}s)`
+          ? `① 目標 ${getEffectiveTargetSog().toFixed(2)}kt (${winSec}s)`
           : `② 頭打ち (${winSec}s)`;
       }
     }
@@ -2734,13 +2824,25 @@
         b.addEventListener('click', () => setColorMode(b.dataset.cmode));
       });
 
-      // カウントダウン通知音 ON / OFF
+      // カウントダウン通知音 3段階切替（消音 → 音声 → ビープ）
       document.getElementById('cd-sound-btn').addEventListener('click', () => {
-        state.soundOn = !state.soundOn;
-        const btn = document.getElementById('cd-sound-btn');
-        btn.textContent = state.soundOn ? '🔔 音ON' : '🔕 消音';
-        btn.classList.toggle('muted', !state.soundOn);
-        if (state.soundOn) playBeep(740, 90, 0.08);
+        const order = ['mute', 'voice', 'beep'];
+        state.soundMode = order[(order.indexOf(state.soundMode) + 1) % order.length];
+        syncSoundButtonUI();
+        if (state.soundMode === 'voice') {
+          unlockCountdownAudio();
+          speakCountdownText('音声オン');
+          showToast('カウントダウン：🗣 音声モード（0秒はビープ）');
+        } else if (state.soundMode === 'beep') {
+          unlockCountdownAudio();
+          playBeep(740, 100, 0.09);
+          showToast('カウントダウン：🔔 ビープ音モード');
+        } else {
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+          showToast('カウントダウン：🔕 消音');
+        }
       });
 
       // 全体を表示 / 非表示 一括チェックボックス
@@ -2961,18 +3063,18 @@
         }
 
         // 記録連動カウントダウン通知音
-        if (state.appMode !== 'run') {
+        // 記録連動カウントダウン通知（音声 / ビープ）
+        if (state.appMode !== 'run' && state.soundMode !== 'mute') {
           const prevWhole = Math.ceil(-prevTime);
           const currWhole = Math.ceil(-state.currentTime);
           if (prevTime < 0 && state.currentTime >= 0) {
-            playBeep(1046, 520, 0.18);
-          } else if (currWhole !== prevWhole && currWhole > 0) {
-            if (currWhole === 60 || currWhole === 30) {
-              playBeep(880, 200, 0.12);
-            } else if (currWhole <= 10 && currWhole >= 1 && state.playbackSpeed <= 2) {
-              playBeep(660, 105, 0.10);
-            } else if ((currWhole === 10 || currWhole === 5) && state.playbackSpeed > 2) {
-              playBeep(660, 105, 0.10);
+            triggerCountdownCue(0);
+          } else if (currWhole < prevWhole && currWhole > 0) {
+            for (let s = currWhole; s < prevWhole; s++) {
+              if (isCountdownCueSecond(s)) {
+                triggerCountdownCue(s);
+                break;
+              }
             }
           }
         }
@@ -3001,6 +3103,7 @@
 
     window.onload = function () {
       loadSharedConfig();
+      syncSoundButtonUI();
       setPanelOpen(window.innerWidth > 768);
       bindEvents();
       const params = new URLSearchParams(window.location.search);
