@@ -324,30 +324,8 @@
     .compass-n { font-size: 10px; font-weight: 900; color: var(--red); line-height: 1; }
     .compass-arrow { width: 2px; height: 13px; background: linear-gradient(180deg, var(--red) 0%, var(--accent) 100%); margin-top: 2px; }
 
-    .drag-hint {
-      position: absolute;
-      bottom: 54px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(9, 23, 43, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: var(--accent);
-      font-size: 10.5px;
-      font-weight: 700;
-      z-index: 18;
-      pointer-events: none;
-      display: none;
-      white-space: nowrap;
-    }
-    .drag-hint.show { display: block; }
-
     .fullscreen-btn {
-      position: absolute;
-      left: 10px;
-      bottom: 12px;
-      z-index: 22;
+      position: static;
       padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-light);
@@ -357,6 +335,52 @@
       font-weight: 800;
       cursor: pointer;
     }
+
+    .map-bottom-left {
+      position: absolute;
+      left: 10px;
+      bottom: 12px;
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .map-toggle-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      background: rgba(9, 23, 43, 0.9);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .map-toggle-btn.active {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+    }
+
+    .map-attrib {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      transform: translateX(-50%);
+      z-index: 16;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(7, 20, 38, 0.68);
+      color: rgba(148, 163, 184, 0.85);
+      font-size: 9px;
+      font-weight: 600;
+      pointer-events: none;
+      white-space: nowrap;
+      display: none;
+    }
+    .map-attrib.show { display: block; }
 
     .map-overlay-br {
       position: absolute;
@@ -499,8 +523,8 @@
       background: var(--bg-input);
       border: 1px solid var(--border);
     }
-    .chk-label { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer; }
-    .boat-chk { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+    .chk-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .boat-chk { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; margin: 0; }
     .filter-count { font-size: 11px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 
     .live-empty-box {
@@ -539,6 +563,11 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+    .cfg-badge.live-ok {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--green);
     }
     .cfg-desc { font-size: 10.5px; color: var(--text-sub); line-height: 1.45; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -582,20 +611,195 @@
     .panel-cd-val.crit { color: var(--red); }
     .panel-cd-val.post { color: var(--green); }
 
+    /* ==================== シンプル化したマーク設置カード ==================== */
+    .marks-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .marks-top-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .marks-top-title {
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .wifi-mini-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-sub);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .wifi-mini-badge.connected {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+    }
+
     .mark-row {
       display: flex;
       flex-direction: column;
+      gap: 7px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .mark-row.is-ok {
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .mark-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 6px;
-      padding: 8px 9px;
-      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+    .mark-left-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .mark-name-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 900;
+      min-width: 44px;
+    }
+    .mark-swatch { width: 11px; height: 11px; border: 1.5px solid #fff; flex-shrink: 0; }
+
+    /* マーク横の 親機-A / 親機-B / 親機-C 選択ボタン */
+    .mark-parent-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
       background: var(--bg-input);
       border: 1px solid var(--border);
     }
-    .mark-row-top { display: flex; align-items: center; justify-content: space-between; }
-    .mark-name-wrap { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; }
-    .mark-swatch { width: 11px; height: 11px; border: 1.5px solid #fff; }
-    .mark-coords { font-size: 10px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
-    .mark-btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mark-parent-btn {
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .mark-parent-btn.active {
+      background: var(--accent);
+      color: #051629;
+    }
+
+    .mark-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mark-set-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.14s ease;
+    }
+    .mark-set-btn.counting {
+      border-color: rgba(250, 204, 21, 0.75);
+      background: rgba(250, 204, 21, 0.18);
+      color: var(--yellow);
+      cursor: wait;
+    }
+    .mark-set-btn.ok-flash {
+      border-color: rgba(52, 211, 153, 0.85);
+      background: rgba(52, 211, 153, 0.24);
+      color: var(--green);
+    }
+    .mark-set-btn.delete-mode {
+      border-color: rgba(248, 113, 113, 0.65);
+      background: rgba(248, 113, 113, 0.14);
+      color: #fca5a5;
+    }
+    .mark-set-btn:disabled:not(.counting) {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .mark-ok-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: var(--green);
+      font-size: 11.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mark-ok-badge.empty {
+      display: none;
+    }
+
+    .mark-progress-track {
+      display: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      overflow: hidden;
+    }
+    .mark-progress-track.show { display: block; }
+    .mark-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--yellow) 0%, var(--green) 100%);
+      transition: width 0.2s linear;
+    }
+
+    .mark-coords {
+      font-size: 9.5px;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
 
     .gps-place-btn {
       padding: 6px 10px;
@@ -609,7 +813,6 @@
       text-decoration: none;
     }
     .gps-place-btn.avg { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.14); color: var(--green); }
-    .gps-place-btn:disabled { opacity: 0.45; cursor: wait; }
 
     input[type="range"].styled-range { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
@@ -671,7 +874,7 @@
       .side-panel {
         position: absolute;
         right: 0; top: 0; bottom: 0;
-        width: min(330px, 90vw);
+        width: min(334px, 92vw);
         box-shadow: -12px 0 32px rgba(0, 0, 0, 0.55);
       }
       .legend-card { width: 194px; padding: 6px 8px; }
@@ -682,11 +885,10 @@
   <div id="app-shell" class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <!-- コーチ用ホーム（uminotami-1213.html）へ戻るリンク -->
         <a href="uminotami-1213.html" data-nav-link="uminotami-1213.html" data-nav-title="コーチホームメニュー" class="nav-home-link">← ホーム</a>
         <div>
           <div class="brand-title">海面パネル（LIVE計測）</div>
-          <div class="brand-sub">海上コーチボート用・GPS受信待機＆マーク設置</div>
+          <div class="brand-sub">海上コーチボート用・親機GNSSマーク設置＆全RIB同期</div>
         </div>
       </div>
 
@@ -749,8 +951,11 @@
           <div class="compass-arrow"></div>
         </div>
 
-        <div id="drag-hint" class="drag-hint">マークをドラッグして位置を微調整できます</div>
-        <button id="fullscreen-btn" class="fullscreen-btn" type="button">⛶ 全画面</button>
+        <div class="map-bottom-left">
+          <button id="fullscreen-btn" class="fullscreen-btn" type="button">⛶ 全画面</button>
+          <button id="dark-map-btn" class="map-toggle-btn active" type="button">🗺 ダーク地図</button>
+        </div>
+        <div id="map-attrib" class="map-attrib show">© OpenStreetMap © CARTO</div>
 
         <div class="map-overlay-br">
           <div class="zoom-row">
@@ -774,6 +979,7 @@
           <button id="tab-close-btn" class="tab-close-mobile" type="button">×</button>
         </div>
 
+        <!-- ==================== タブ1：ライブ解析 ==================== -->
         <div id="tab-live" class="tab-body active">
           <div class="live-mode-bar">
             <span class="live-mode-title">モード切替 <span id="live-mode-sub" style="color:var(--accent); font-size:10px;">(走り・標準)</span></span>
@@ -831,9 +1037,9 @@
 
           <div class="live-empty-box">
             <div class="live-status-dot" aria-hidden="true"></div>
-            <div class="live-empty-title">GPSロガー未接続（LIVE受信待機中）</div>
+            <div id="live-conn-title" class="live-empty-title">GPSロガー未接続（LIVE受信待機中）</div>
             <div class="live-empty-desc">
-              LIVE画面では実ロガー受信まで海面に艇を表示しません。<br>
+              LIVE画面では実ロガー受信まで海面に艇を表示しません（親機GPSは通常非表示）。<br>
               <span id="live-reg-summary" style="color:var(--accent); font-weight:800;"></span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
@@ -844,19 +1050,23 @@
           </div>
         </div>
 
+        <!-- ==================== タブ2：マーク設置（シンプルUI） ==================== -->
         <div id="tab-marks" class="tab-body">
-          <div class="cfg-card">
-            <div class="cfg-head">
-              <div class="cfg-title">📍 マーク座標 &amp; GPS設置</div>
-              <button id="reset-marks-btn" class="chip-btn" type="button">初期配置に戻す</button>
+          <div class="marks-top-bar">
+            <div class="marks-top-left">
+              <span class="marks-top-title">📍 マーク設置</span>
+              <button id="wifi-mini-badge" class="wifi-mini-badge" type="button" title="親機Wi-Fiとの通信状態（タップで再確認）">Wi-Fi待機</button>
             </div>
-            <div class="cfg-desc">
-              マークはドラッグで微調整できます。iPhone測位では「5秒平均」ボタンで静止平均を取ると誤差を抑えられます。
-            </div>
+            <button id="reset-marks-btn" class="chip-btn" type="button" style="padding:4px 8px; font-size:10px;">全リセット</button>
           </div>
+          <div style="font-size:10px; color:var(--text-sub); padding:0 2px; line-height:1.4;">
+            親機（A/B/C）を選び「マーク設置」を押して5秒間静止。<strong>OK</strong>で自動表示＆「マーク削除」へ切替（削除で表示OFF・全RIB同期）。
+          </div>
+
           <div id="marks-list" style="display:flex; flex-direction:column; gap:7px;"></div>
         </div>
 
+        <!-- ==================== タブ3：風・設定 ==================== -->
         <div id="tab-settings" class="tab-body">
           <div class="cfg-card">
             <div class="cfg-head">
@@ -926,7 +1136,6 @@
             </div>
           </div>
 
-          <!-- スタート加速判定（方法① 目標艇速到達 / 方法② 加速ピーク頭打ち） -->
           <div class="cfg-card">
             <div class="cfg-head">
               <div class="cfg-title">⚡ スタート加速判定（<span id="cfg-accel-win-title">30</span>秒以内）</div>
@@ -995,6 +1204,7 @@
 
           <div class="cfg-card">
             <div class="cfg-title">👁 マップ表示オプション</div>
+            <label class="chk-label"><input id="opt-dark-map" class="boat-chk" type="checkbox" checked /><span>ダーク地図を表示</span></label>
             <label class="chk-label"><input id="opt-laylines" class="boat-chk" type="checkbox" checked /><span>レイラインを表示</span></label>
             <label class="chk-label"><input id="opt-grid" class="boat-chk" type="checkbox" checked /><span>距離グリッドを表示</span></label>
           </div>
@@ -1003,7 +1213,7 @@
     </main>
 
     <footer class="bottom-bar">
-      <span class="status-pill">● LIVE 受信待機中</span>
+      <span id="bottom-live-pill" class="status-pill">● LIVE 受信待機中</span>
       <button id="save-session-bar-btn" class="gps-place-btn avg" type="button" style="flex-shrink:0;">💾 ログ保存</button>
       <canvas id="shift-canvas"></canvas>
     </footer>
@@ -1014,29 +1224,35 @@
   <script>
     /* ============================================================
        海上コーチボート用 海面パネル（coach.html）
-       ・1位ポテンシャルライン（風軸直交・ラインのみ）
-       ・音声 / ビープ カウントダウン（デフォルト消音）
-       ・スタート加速判定（0/5/10/20/30s＋フリー秒）
-       ・現ロガー＆選手名スナップショット付きログ保存
+       ・親機Wi-Fiへ裏側で自動接続（親機位置は海面マップに通常表示しない）
+       ・各マーク横に [親機-A][親機-B][親機-C] と [📍 マーク設置] ボタンを配置
+       ・押すと5秒カウント ➔ OKで自動表示ON＆「🗑 マーク削除」へ切替（削除で表示OFF・全RIB同期）
        ============================================================ */
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
     const SHARED_CONFIG_KEY = 'dinghy_coach_shared_config_v1';
     const SAVED_SESSIONS_KEY = 'dinghy_coach_saved_sessions_v1';
-    const ORIGIN_LAT = 35.29120;
-    const ORIGIN_LON = 139.57250;
+    const PARENT_API_BASE = 'http://192.168.4.1';
+    const ORIGIN_LAT = 35.27400; // 基準緯度（葉山沖・海上練習エリア）
+    const ORIGIN_LON = 139.55800; // 基準経度
     const METERS_PER_LAT = 111320;
     const METERS_PER_LON = 111320 * Math.cos(ORIGIN_LAT * Math.PI / 180);
     const MARK_ORDER = ['Pin', 'RC', 'M1', 'M2', '4S', '4P', 'FP', 'FB'];
 
+    const DEFAULT_PARENT_UNITS = [
+      { id: 'PARENT-A', label: '親機-A' },
+      { id: 'PARENT-B', label: '親機-B' },
+      { id: 'PARENT-C', label: '親機-C' }
+    ];
+
     const DEFAULT_MARKS = {
-      Pin: { id: 'Pin', label: 'Pin', x: -45, y: 0, color: '#fb7185', shape: 'circle', active: true },
-      RC:  { id: 'RC',  label: 'RC',  x:  45, y: 0, color: '#38bdf8', shape: 'square', active: true },
-      M1:  { id: 'M1',  label: 'M1',  x:   0, y: 338, color: '#fb923c', shape: 'circle', active: true },
-      M2:  { id: 'M2',  label: 'M2',  x: -145, y: 193, color: '#fb923c', shape: 'circle', active: true },
-      '4S':{ id: '4S',  label: '4S',  x: -24, y: 48, color: '#c084fc', shape: 'circle', active: true },
-      '4P':{ id: '4P',  label: '4P',  x:  24, y: 48, color: '#c084fc', shape: 'circle', active: true },
-      FP:  { id: 'FP',  label: 'FP',  x: -16, y: 392, color: '#34d399', shape: 'circle', active: true },
-      FB:  { id: 'FB',  label: 'FB',  x:  16, y: 392, color: '#34d399', shape: 'square', active: true }
+      Pin: { id: 'Pin', label: 'Pin', x: -45, y: 0,   color: '#fb7185', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      RC:  { id: 'RC',  label: 'RC',  x:  45, y: 0,   color: '#38bdf8', shape: 'square', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      M1:  { id: 'M1',  label: 'M1',  x:   0, y: 338, color: '#fb923c', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      M2:  { id: 'M2',  label: 'M2',  x: -145, y: 193, color: '#fb923c', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      '4S':{ id: '4S',  label: '4S',  x: -24, y: 48,  color: '#c084fc', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      '4P':{ id: '4P',  label: '4P',  x:  24, y: 48,  color: '#c084fc', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      FP:  { id: 'FP',  label: 'FP',  x: -16, y: 392, color: '#34d399', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
+      FB:  { id: 'FB',  label: 'FB',  x:  16, y: 392, color: '#34d399', shape: 'square', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' }
     };
 
     const RECALL_BADGES = {
@@ -1067,6 +1283,7 @@
       cdEndEpochMs: null,
       cdLastWholeSec: null,
       soundMode: 'mute', // 'mute' | 'voice' | 'beep'（デフォルト消音）
+      showDarkMap: true,
       showLaylines: true,
       showGrid: true,
       showPotentialLine: true,
@@ -1079,6 +1296,15 @@
       minZoom: 0.45,
       maxZoom: 100,
       marks: JSON.parse(JSON.stringify(DEFAULT_MARKS)),
+
+      // 親機Wi-Fi自動通信＆マーク5秒静止計測状態（親機位置は海面非表示）
+      parentConnected: false,
+      connectedSelfId: '',
+      didAutoAssignSelf: false,
+      parentFixes: {},     // { 'PARENT-A': { lat, lon, fix, siv, acc, updatedMs } }
+      markRevs: {},
+      measuringMarkId: null,
+
       liveBoats: [],
       visibleBoatIds: new Set()
     };
@@ -1088,7 +1314,12 @@
     const shiftCanvas = document.getElementById('shift-canvas');
     const shiftCtx = shiftCanvas.getContext('2d');
     let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1;
-    let audioCtx = null, toastTimer = null;
+    let audioCtx = null, toastTimer = null, pollTimer = null;
+
+    // ダーク地図タイルキャッシュ（CARTO Dark Matter・高解像度@2x対応）
+    const DARK_TILE_URL = 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+    const tileCache = new Map();
+    const MAX_TILE_CACHE = 160;
 
     function isSandboxedPreviewEnvironment() {
       const proto = window.location.protocol;
@@ -1128,6 +1359,115 @@
     }
     function latLonToLocal(lat, lon) {
       return { x: (lon - ORIGIN_LON) * METERS_PER_LON, y: (lat - ORIGIN_LAT) * METERS_PER_LAT };
+    }
+
+    function latLonToTileFloat(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const x = ((lon + 180) / 360) * n;
+      const latRad = Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180;
+      const y = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+      return { x, y };
+    }
+
+    function tileToLatLon(tx, ty, z) {
+      const n = Math.pow(2, z);
+      const lon = (tx / n) * 360 - 180;
+      const latRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / n)));
+      return { lat: latRad * 180 / Math.PI, lon };
+    }
+
+    function getDarkMapTile(z, tx, ty) {
+      const key = `${z}/${tx}/${ty}`;
+      const existing = tileCache.get(key);
+      if (existing) return existing;
+      if (tileCache.size >= MAX_TILE_CACHE) {
+        const oldestKey = tileCache.keys().next().value;
+        tileCache.delete(oldestKey);
+      }
+      const entry = { img: new Image(), status: 'loading' };
+      entry.img.crossOrigin = 'anonymous';
+      entry.img.onload = () => {
+        entry.status = 'loaded';
+        if (state.showDarkMap) renderMap();
+      };
+      entry.img.onerror = () => {
+        entry.status = 'error';
+      };
+      entry.img.src = DARK_TILE_URL.replace('{z}', z).replace('{x}', tx).replace('{y}', ty);
+      tileCache.set(key, entry);
+      return entry;
+    }
+
+    function drawDarkMapTiles() {
+      if (!state.showDarkMap) return;
+      const ppm = state.basePixelsPerMeter * state.zoom;
+      const mPerPx = 1 / Math.max(0.0001, ppm);
+      const eqMetersPerPx = 156543.03392 * Math.cos(ORIGIN_LAT * Math.PI / 180);
+      let z = Math.round(Math.log2(eqMetersPerPx / mPerPx));
+      z = Math.max(5, Math.min(18, z));
+
+      const tlW = screenToWorld(0, 0);
+      const brW = screenToWorld(seaW, seaH);
+      const nwLL = localToLatLon(tlW.wx, tlW.wy);
+      const seLL = localToLatLon(brW.wx, brW.wy);
+
+      // 広域ズームアウト時にタイル数が過剰にならないよう自動調整
+      let tMinX, tMaxX, tMinY, tMaxY;
+      while (z > 5) {
+        const a = latLonToTileFloat(nwLL.lat, nwLL.lon, z);
+        const b = latLonToTileFloat(seLL.lat, seLL.lon, z);
+        tMinX = Math.floor(Math.min(a.x, b.x));
+        tMaxX = Math.floor(Math.max(a.x, b.x));
+        tMinY = Math.floor(Math.min(a.y, b.y));
+        tMaxY = Math.floor(Math.max(a.y, b.y));
+        if ((tMaxX - tMinX + 1) * (tMaxY - tMinY + 1) <= 64) break;
+        z--;
+      }
+      const a = latLonToTileFloat(nwLL.lat, nwLL.lon, z);
+      const b = latLonToTileFloat(seLL.lat, seLL.lon, z);
+      const maxTile = Math.pow(2, z) - 1;
+      tMinX = Math.max(0, Math.floor(Math.min(a.x, b.x)));
+      tMaxX = Math.min(maxTile, Math.floor(Math.max(a.x, b.x)));
+      tMinY = Math.max(0, Math.floor(Math.min(a.y, b.y)));
+      tMaxY = Math.min(maxTile, Math.floor(Math.max(a.y, b.y)));
+
+      seaCtx.save();
+      seaCtx.globalAlpha = 0.88;
+      for (let tx = tMinX; tx <= tMaxX; tx++) {
+        for (let ty = tMinY; ty <= tMaxY; ty++) {
+          const entry = getDarkMapTile(z, tx, ty);
+          if (entry.status !== 'loaded') continue;
+          const tileNW = tileToLatLon(tx, ty, z);
+          const tileSE = tileToLatLon(tx + 1, ty + 1, z);
+          const wNW = latLonToLocal(tileNW.lat, tileNW.lon);
+          const wSE = latLonToLocal(tileSE.lat, tileSE.lon);
+          const sNW = worldToScreen(wNW.x, wNW.y);
+          const sSE = worldToScreen(wSE.x, wSE.y);
+          seaCtx.drawImage(entry.img, sNW.sx, sNW.sy, (sSE.sx - sNW.sx) + 0.6, (sSE.sy - sNW.sy) + 0.6);
+        }
+      }
+      // ディープマリン調の薄いフィルターを重ねて航跡・マークの視認性を確保
+      seaCtx.globalAlpha = 1;
+      seaCtx.fillStyle = 'rgba(7, 20, 38, 0.22)';
+      seaCtx.fillRect(0, 0, seaW, seaH);
+      seaCtx.restore();
+    }
+
+    function syncDarkMapUI() {
+      const btn = document.getElementById('dark-map-btn');
+      const chk = document.getElementById('opt-dark-map');
+      const attr = document.getElementById('map-attrib');
+      if (btn) {
+        btn.classList.toggle('active', state.showDarkMap);
+        btn.textContent = state.showDarkMap ? '🗺 ダーク地図 ON' : '🗺 地図 OFF';
+      }
+      if (chk && chk.checked !== state.showDarkMap) chk.checked = state.showDarkMap;
+      if (attr) attr.classList.toggle('show', state.showDarkMap);
+    }
+
+    function getParentLabel(parentId) {
+      const u = DEFAULT_PARENT_UNITS.find(p => p.id === parentId);
+      return u ? u.label : (parentId || '親機-A');
     }
 
     /* ============================================================
@@ -1254,6 +1594,416 @@
       } catch (e) {}
     }
 
+    /* ============================================================
+       親機Wi-Fi自動通信（親機座標は海面非表示・裏側でマーク設置＆同期に使用）
+       ============================================================ */
+    function updateWifiBadgeUI() {
+      const badge = document.getElementById('wifi-mini-badge');
+      const livePill = document.getElementById('bottom-live-pill');
+      if (badge) {
+        badge.classList.toggle('connected', state.parentConnected);
+        badge.textContent = state.parentConnected
+          ? `● ${getParentLabel(state.connectedSelfId || 'PARENT-A')} 接続`
+          : 'Wi-Fi待機';
+      }
+      if (livePill) {
+        livePill.textContent = state.parentConnected
+          ? `● LIVE 受信中 (${state.liveBoats.length}艇)`
+          : '● LIVE 受信待機中';
+      }
+    }
+
+    async function pollParentGatewayOnce() {
+      // サンドボックスプレビュー環境では不要なローカルネットワークエラーを出さない
+      if (isSandboxedPreviewEnvironment()) return;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 1400);
+        const res = await fetch(`${PARENT_API_BASE}/api/live`, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        state.parentConnected = true;
+        if (data.selfId) {
+          state.connectedSelfId = data.selfId;
+          // 初回接続時、まだ設置していないマークの既定親機を接続先親機（例: 親機-B）に自動合わせ
+          if (!state.didAutoAssignSelf && DEFAULT_PARENT_UNITS.some(u => u.id === data.selfId)) {
+            state.didAutoAssignSelf = true;
+            MARK_ORDER.forEach(id => {
+              if (!state.marks[id].ok) state.marks[id].sourceId = data.selfId;
+            });
+            renderMarksTab();
+          }
+        }
+
+        // 1. 親機GNSS測位（海面マップには描画せず、マーク設置時のみ利用）
+        if (Array.isArray(data.parents)) {
+          const nowMs = Date.now();
+          data.parents.forEach(p => {
+            if (!p || !p.id) return;
+            state.parentFixes[p.id] = {
+              lat: Number(p.lat),
+              lon: Number(p.lon),
+              fix: Number(p.fix || 0),
+              siv: Number(p.siv || 0),
+              acc: Number(p.acc || 99.9),
+              updatedMs: nowMs - Number(p.age || 0) * 1000
+            };
+          });
+        }
+
+        // 2. 他RIB（親機）からLoRa同期されたマーク座標（設置・削除）を自動反映
+        if (Array.isArray(data.marks)) {
+          let marksChanged = false;
+          data.marks.forEach(m => {
+            if (!m || !m.id || !state.marks[m.id]) return;
+            const prevRev = state.markRevs[m.id] || 0;
+            const rev = Number(m.rev || 1);
+            if (rev > prevRev) {
+              state.markRevs[m.id] = rev;
+              if (m.deleted) {
+                state.marks[m.id].ok = false;
+                state.marks[m.id].active = false;
+                state.marks[m.id].setBy = '';
+                marksChanged = true;
+                if (m.from && m.from !== state.connectedSelfId) {
+                  showToast(`📡 ${getParentLabel(m.from)} が ${m.id} を削除（引き上げ）しました`);
+                }
+              } else {
+                const loc = latLonToLocal(Number(m.lat), Number(m.lon));
+                state.marks[m.id].x = loc.x;
+                state.marks[m.id].y = loc.y;
+                state.marks[m.id].ok = true;
+                state.marks[m.id].active = true;
+                state.marks[m.id].setBy = m.from ? getParentLabel(m.from) : '同期';
+                if (m.from && DEFAULT_PARENT_UNITS.some(u => u.id === m.from)) {
+                  state.marks[m.id].sourceId = m.from;
+                }
+                marksChanged = true;
+                if (m.from && m.from !== state.connectedSelfId) {
+                  showToast(`📡 ${getParentLabel(m.from)} から ${m.id} の位置を受信・同期しました`);
+                }
+              }
+            }
+          });
+          if (marksChanged) {
+            renderMarksTab();
+            updateHeader();
+            renderMap();
+          }
+        }
+
+        // 3. OP艇データ（親機は含まれない）
+        if (Array.isArray(data.boats)) {
+          state.liveBoats = data.boats;
+          renderMap();
+        }
+        updateWifiBadgeUI();
+      } catch (e) {
+        if (state.parentConnected) {
+          state.parentConnected = false;
+          updateWifiBadgeUI();
+        }
+      }
+    }
+
+    function startParentAutoPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollParentGatewayOnce();
+      pollTimer = setInterval(pollParentGatewayOnce, 1500);
+    }
+
+    async function broadcastMarkToAllParents(markId, lat, lon, fromId) {
+      if (!state.parentConnected) return false;
+      const qs = `id=${encodeURIComponent(markId)}&lat=${lat.toFixed(7)}&lon=${lon.toFixed(7)}&from=${encodeURIComponent(fromId)}`;
+      try {
+        const res = await fetch(`${PARENT_API_BASE}/api/setmark?${qs}`, { method: 'POST' });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function broadcastMarkDeleteToAllParents(markId, fromId) {
+      if (!state.parentConnected) return false;
+      const qs = `id=${encodeURIComponent(markId)}&from=${encodeURIComponent(fromId)}`;
+      try {
+        const res = await fetch(`${PARENT_API_BASE}/api/delmark?${qs}`, { method: 'POST' });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /* ============================================================
+       マーク削除：登録解除＋表示チェックOFF＋ボタンを「マーク設置」へ戻す
+       ============================================================ */
+    async function deleteMarkPlacement(markId) {
+      if (state.measuringMarkId) {
+        showToast(`${state.measuringMarkId} を計測中です。完了をお待ちください。`);
+        return;
+      }
+      const mark = state.marks[markId];
+      if (!mark) return;
+      const srcId = mark.sourceId || state.connectedSelfId || 'PARENT-A';
+
+      mark.ok = false;
+      mark.active = false;
+      mark.setBy = '';
+
+      renderMarksTab();
+      updateHeader();
+      renderMap();
+
+      const synced = await broadcastMarkDeleteToAllParents(markId, srcId);
+      showToast(`${markId} を削除し、表示をOFFにしました${synced ? '（全RIB同期済）' : ''}`, 2400);
+    }
+
+    /* ============================================================
+       マーク設置：ボタン押下 ➔ 5秒カウントダウン ➔ OKで自動表示ON＆「マーク削除」へ切替
+       ============================================================ */
+    function startMarkPlacement(markId) {
+      if (state.measuringMarkId) {
+        showToast(`${state.measuringMarkId} を計測中です。完了をお待ちください。`);
+        return;
+      }
+
+      const mark = state.marks[markId];
+      if (!mark) return;
+      const srcId = mark.sourceId || 'PARENT-A';
+      const srcLabel = getParentLabel(srcId);
+      const isPreview = isSandboxedPreviewEnvironment();
+
+      const latest = state.parentFixes[srcId];
+      const hasFreshParentFix = latest && latest.fix >= 2 && (Date.now() - latest.updatedMs) < 12000;
+
+      // 実環境（Wi-Fi未接続・GNSS未受信）のチェック
+      if (!isPreview && !hasFreshParentFix) {
+        showToast(`${srcLabel} のGPSを受信できません。親機Wi-Fi接続と屋外測位を確認してください。`, 3200);
+        pollParentGatewayOnce();
+        return;
+      }
+
+      state.measuringMarkId = markId;
+      const samples = [];
+      if (hasFreshParentFix) {
+        samples.push({ lat: latest.lat, lon: latest.lon });
+      } else if (isPreview) {
+        const curLL = localToLatLon(mark.x, mark.y);
+        samples.push({ lat: curLL.lat, lon: curLL.lon });
+      }
+
+      const startMs = Date.now();
+      const durationMs = 5000;
+      const setBtn = document.getElementById(`mset-${markId}`);
+      const okBadge = document.getElementById(`mok-${markId}`);
+      const progTrack = document.getElementById(`mprog-${markId}`);
+      const progFill = document.getElementById(`mfill-${markId}`);
+
+      // 他マークのボタンを計測中のみ一時ロック
+      document.querySelectorAll('.mark-set-btn').forEach(b => {
+        if (b !== setBtn) b.disabled = true;
+      });
+      if (setBtn) {
+        setBtn.classList.remove('ok-flash', 'delete-mode');
+        setBtn.classList.add('counting');
+        setBtn.textContent = `⏱ 5秒 計測中... (${srcLabel})`;
+      }
+      if (progTrack) progTrack.classList.add('show');
+      if (progFill) progFill.style.width = '5%';
+
+      const timer = setInterval(async () => {
+        const elapsed = Date.now() - startMs;
+        const remainSec = Math.max(1, Math.ceil((durationMs - elapsed) / 1000));
+        const pct = Math.min(100, (elapsed / durationMs) * 100);
+
+        if (!isPreview) {
+          await pollParentGatewayOnce();
+          const cur = state.parentFixes[srcId];
+          if (cur && cur.fix >= 2) {
+            samples.push({ lat: cur.lat, lon: cur.lon });
+          }
+        } else {
+          // プレビュー動作確認用の微小揺らぎサンプル
+          const baseLL = localToLatLon(mark.x, mark.y);
+          samples.push({
+            lat: baseLL.lat + (Math.random() - 0.5) * 0.000004,
+            lon: baseLL.lon + (Math.random() - 0.5) * 0.000004
+          });
+        }
+
+        if (setBtn && elapsed < durationMs) {
+          setBtn.textContent = `⏱ ${remainSec}秒 計測中... (${srcLabel})`;
+        }
+        if (progFill) progFill.style.width = `${pct}%`;
+
+        if (elapsed >= durationMs) {
+          clearInterval(timer);
+          state.measuringMarkId = null;
+
+          // 平均値を算出してマーク座標を確定し、「表示」チェックも自動でONにする
+          const avgLat = samples.reduce((a, b) => a + b.lat, 0) / samples.length;
+          const avgLon = samples.reduce((a, b) => a + b.lon, 0) / samples.length;
+          const loc = latLonToLocal(avgLat, avgLon);
+
+          mark.x = loc.x;
+          mark.y = loc.y;
+          mark.ok = true;
+          mark.active = true;
+          mark.setBy = srcLabel;
+
+          if (progTrack) progTrack.classList.remove('show');
+          if (progFill) progFill.style.width = '0%';
+          if (okBadge) {
+            okBadge.textContent = '✓ OK';
+            okBadge.classList.remove('empty');
+          }
+          const visChk = document.getElementById(`mchk-${markId}`);
+          if (visChk) visChk.checked = true;
+
+          const rowEl = document.getElementById(`mrow-${markId}`);
+          if (rowEl) rowEl.classList.add('is-ok');
+
+          if (setBtn) {
+            setBtn.classList.remove('counting');
+            setBtn.classList.add('ok-flash');
+            setBtn.textContent = `✓ OK（${samples.length}点平均 完了）`;
+          }
+
+          const coordEl = document.getElementById(`mcoord-${markId}`);
+          if (coordEl) {
+            coordEl.innerHTML = `<span>${avgLat.toFixed(5)}, ${avgLon.toFixed(5)}</span><span style="color:var(--green); font-weight:800;">${srcLabel} 登録済</span>`;
+          }
+
+          // 他ボタンのロック解除
+          document.querySelectorAll('.mark-set-btn').forEach(b => { b.disabled = false; });
+
+          updateHeader();
+          renderMap();
+
+          // 親機接続中なら全RIBへLoRa同期送信
+          const synced = await broadcastMarkToAllParents(markId, avgLat, avgLon, srcId);
+          const syncSuffix = synced ? '・全RIB同期済' : (isPreview ? '（プレビュー確認）' : '');
+          showToast(`${markId} 設置 OK・表示ON（${srcLabel} / ${samples.length}点平均${syncSuffix}）`, 2800);
+
+          // 1.5秒後に「🗑 マーク削除」ボタンへ切り替え（右横の「✓ OK」バッジと表示ONは維持）
+          setTimeout(() => {
+            if (state.measuringMarkId !== markId && mark.ok) {
+              renderMarksTab();
+            }
+          }, 1500);
+        }
+      }, 500);
+    }
+
+    function renderMarksTab() {
+      const box = document.getElementById('marks-list');
+      if (!box) return;
+      box.innerHTML = '';
+
+      MARK_ORDER.forEach(id => {
+        const m = state.marks[id];
+        const ll = localToLatLon(m.x, m.y);
+        const curSrc = m.sourceId || 'PARENT-A';
+
+        const row = document.createElement('div');
+        row.id = `mrow-${id}`;
+        row.className = 'mark-row' + (m.ok ? ' is-ok' : '');
+
+        // 上段：マーク名 + [親機-A][親機-B][親機-C] + [☑表示]
+        const top = document.createElement('div');
+        top.className = 'mark-row-top';
+
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'mark-left-group';
+
+        const nameWrap = document.createElement('div');
+        nameWrap.className = 'mark-name-wrap';
+        nameWrap.innerHTML = `<span class="mark-swatch" style="background:${m.color}; border-radius:${m.shape === 'square' ? '3px' : '50%'};"></span><span>${m.label}</span>`;
+
+        const parentGroup = document.createElement('div');
+        parentGroup.className = 'mark-parent-group';
+        parentGroup.setAttribute('role', 'group');
+        parentGroup.setAttribute('aria-label', `${m.label} の親機選択`);
+
+        DEFAULT_PARENT_UNITS.forEach(u => {
+          const pBtn = document.createElement('button');
+          pBtn.type = 'button';
+          pBtn.className = 'mark-parent-btn' + (curSrc === u.id ? ' active' : '');
+          pBtn.textContent = u.label;
+          pBtn.addEventListener('click', () => {
+            if (state.measuringMarkId) return;
+            m.sourceId = u.id;
+            parentGroup.querySelectorAll('.mark-parent-btn').forEach(x => x.classList.remove('active'));
+            pBtn.classList.add('active');
+          });
+          parentGroup.appendChild(pBtn);
+        });
+
+        leftGroup.appendChild(nameWrap);
+        leftGroup.appendChild(parentGroup);
+
+        const visLabel = document.createElement('label');
+        visLabel.className = 'chk-label';
+        visLabel.style.fontSize = '10px';
+        visLabel.innerHTML = `<input id="mchk-${id}" class="boat-chk" type="checkbox" ${m.active ? 'checked' : ''} /><span>表示</span>`;
+        visLabel.querySelector('input').addEventListener('change', e => {
+          m.active = e.target.checked;
+          renderMap();
+        });
+
+        top.appendChild(leftGroup);
+        top.appendChild(visLabel);
+
+        // 中段：未登録時は「📍 マーク設置」、OK後は「🗑 マーク削除」＋「✓ OK」バッジ
+        const actRow = document.createElement('div');
+        actRow.className = 'mark-action-row';
+
+        const setBtn = document.createElement('button');
+        setBtn.id = `mset-${id}`;
+        setBtn.type = 'button';
+        if (m.ok) {
+          setBtn.className = 'mark-set-btn delete-mode';
+          setBtn.textContent = '🗑 マーク削除';
+          setBtn.addEventListener('click', () => deleteMarkPlacement(id));
+        } else {
+          setBtn.className = 'mark-set-btn';
+          setBtn.textContent = '📍 マーク設置';
+          setBtn.addEventListener('click', () => startMarkPlacement(id));
+        }
+
+        const okBadge = document.createElement('span');
+        okBadge.id = `mok-${id}`;
+        okBadge.className = 'mark-ok-badge' + (m.ok ? '' : ' empty');
+        okBadge.textContent = '✓ OK';
+
+        actRow.appendChild(setBtn);
+        actRow.appendChild(okBadge);
+
+        // 5秒カウント用ミニプログレスバー
+        const progTrack = document.createElement('div');
+        progTrack.id = `mprog-${id}`;
+        progTrack.className = 'mark-progress-track';
+        progTrack.innerHTML = `<div id="mfill-${id}" class="mark-progress-fill"></div>`;
+
+        // 下段：現在座標＆設置親機名
+        const coords = document.createElement('div');
+        coords.id = `mcoord-${id}`;
+        coords.className = 'mark-coords';
+        coords.innerHTML = `<span>${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}</span><span>${m.setBy ? `<strong style="color:var(--green);">${m.setBy} 登録済</strong>` : (m.active ? '表示中（未登録）' : '未設置（非表示）')}</span>`;
+
+        row.appendChild(top);
+        row.appendChild(actRow);
+        row.appendChild(progTrack);
+        row.appendChild(coords);
+        box.appendChild(row);
+      });
+    }
+
+    /* ============================================================
+       加速判定UI・凡例・ロガーサマリー＆ログ保存
+       ============================================================ */
     function syncAccelUI() {
       const winSec = state.startAccelWindowSec;
       document.querySelectorAll('#accel-method-row .chip-btn, #live-accel-method-row .chip-btn').forEach(b => {
@@ -1313,9 +2063,6 @@
       }
     }
 
-    /* ============================================================
-       ロガーサマリー＆スナップショット付きログ保存
-       ============================================================ */
     function renderLoggerSummary() {
       const el = document.getElementById('live-reg-summary');
       if (!el) return;
@@ -1416,7 +2163,7 @@
     }
 
     /* ============================================================
-       マップ座標変換・描画
+       マップ座標変換・描画（※親機位置は海面パネルに描画しない）
        ============================================================ */
     function worldToScreen(wx, wy) {
       const ppm = state.basePixelsPerMeter * state.zoom;
@@ -1437,6 +2184,15 @@
         minX = Math.min(minX, m.x); maxX = Math.max(maxX, m.x);
         minY = Math.min(minY, m.y); maxY = Math.max(maxY, m.y);
       });
+      // 全マーク未設置（非表示）時はデフォルト海面範囲に合わせて見やすい縮尺を維持
+      if (!Number.isFinite(minX)) {
+        ids.forEach(id => {
+          const m = state.marks[id];
+          if (!m) return;
+          minX = Math.min(minX, m.x); maxX = Math.max(maxX, m.x);
+          minY = Math.min(minY, m.y); maxY = Math.max(maxY, m.y);
+        });
+      }
       if (!Number.isFinite(minX)) return;
       state.camX = (minX + maxX) * 0.5;
       state.camY = (minY + maxY) * 0.5;
@@ -1526,6 +2282,7 @@
 
     function renderMap() {
       seaCtx.clearRect(0, 0, seaW, seaH);
+      drawDarkMapTiles();
       const ppm = state.basePixelsPerMeter * state.zoom;
 
       if (state.showGrid) {
@@ -1590,6 +2347,43 @@
 
       drawLeaderPotentialLine();
 
+      // OP艇のLIVE描画（親機GPSは通常表示しない）
+      state.liveBoats.forEach(b => {
+        const pos = (Number.isFinite(b.x) && Number.isFinite(b.y))
+          ? { x: b.x, y: b.y }
+          : (Number.isFinite(b.lat) && Number.isFinite(b.lon) ? latLonToLocal(b.lat, b.lon) : null);
+        if (!pos) return;
+        const { sx, sy } = worldToScreen(pos.x, pos.y);
+        const hdg = Number(b.cog || 0);
+        seaCtx.save();
+        seaCtx.translate(sx, sy);
+        seaCtx.rotate(hdg * Math.PI / 180);
+        seaCtx.fillStyle = b.color || '#38bdf8';
+        seaCtx.strokeStyle = '#06111f';
+        seaCtx.lineWidth = 1.6;
+        seaCtx.beginPath();
+        seaCtx.moveTo(0, -10.5);
+        seaCtx.quadraticCurveTo(5.2, -2, 4.2, 8.5);
+        seaCtx.lineTo(-4.2, 8.5);
+        seaCtx.quadraticCurveTo(-5.2, -2, 0, -10.5);
+        seaCtx.closePath();
+        seaCtx.fill();
+        seaCtx.stroke();
+        seaCtx.restore();
+
+        seaCtx.save();
+        seaCtx.font = '800 10.5px Inter, sans-serif';
+        seaCtx.textAlign = 'left';
+        seaCtx.textBaseline = 'middle';
+        seaCtx.lineWidth = 3;
+        seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.92)';
+        const lbl = b.sail || b.id || '';
+        seaCtx.strokeText(lbl, sx + 12, sy);
+        seaCtx.fillStyle = '#ffffff';
+        seaCtx.fillText(lbl, sx + 12, sy);
+        seaCtx.restore();
+      });
+
       MARK_ORDER.forEach(id => {
         const m = state.marks[id];
         if (!m || !m.active) return;
@@ -1615,7 +2409,7 @@
       shiftCtx.font = '700 10.5px Inter, sans-serif';
       shiftCtx.fillStyle = 'rgba(148,163,184,0.88)';
       shiftCtx.textAlign = 'center';
-      shiftCtx.fillText('ロガー未接続（LIVE受信待機中）', shiftW * 0.5, shiftH * 0.5 + 4);
+      shiftCtx.fillText(state.parentConnected ? '親機LIVE受信中（シフト集計待機）' : 'ロガー未接続（LIVE受信待機中）', shiftW * 0.5, shiftH * 0.5 + 4);
     }
 
     function updateCountdownUI() {
@@ -1669,7 +2463,8 @@
       const bias = angleDiff(state.baseWindDir, perp);
       const hb = document.getElementById('hdr-bias');
       if (hb) {
-        if (Math.abs(bias) < 0.4) hb.textContent = 'スクエア (0.0°)';
+        if (!state.marks.Pin.active || !state.marks.RC.active) hb.textContent = '未設置';
+        else if (Math.abs(bias) < 0.4) hb.textContent = 'スクエア (0.0°)';
         else if (bias > 0) hb.textContent = `RC有利 (+${bias.toFixed(1)}°)`;
         else hb.textContent = `Pin有利 (${bias.toFixed(1)}°)`;
       }
@@ -1697,59 +2492,6 @@
       setTimeout(resizeCanvases, 30);
     }
 
-    function renderMarksTab() {
-      const box = document.getElementById('marks-list');
-      if (!box) return;
-      box.innerHTML = '';
-      MARK_ORDER.forEach(id => {
-        const m = state.marks[id];
-        const ll = localToLatLon(m.x, m.y);
-        const row = document.createElement('div');
-        row.className = 'mark-row';
-        row.innerHTML = `
-          <div class="mark-row-top">
-            <div class="mark-name-wrap"><span class="mark-swatch" style="background:${m.color}; border-radius:${m.shape === 'square' ? '3px' : '50%'};"></span><span>${m.label}</span></div>
-            <label class="chk-label" style="font-size:10.5px;"><input class="boat-chk" type="checkbox" ${m.active ? 'checked' : ''} /><span>表示</span></label>
-          </div>
-          <div class="mark-coords" id="mcoord-${id}">${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)} (${m.x.toFixed(1)}m, ${m.y.toFixed(1)}m)</div>
-          <div class="mark-btn-row">
-            <button class="gps-place-btn" type="button">📍 現在地で設置</button>
-            <button class="gps-place-btn avg" type="button">◎ 5秒平均で設置</button>
-          </div>`;
-        row.querySelector('input').addEventListener('change', (e) => { m.active = e.target.checked; renderMap(); });
-        row.querySelectorAll('button')[0].addEventListener('click', () => placeMarkGps(id, false));
-        row.querySelectorAll('button')[1].addEventListener('click', (e) => placeMarkGps(id, true, e.target));
-        box.appendChild(row);
-      });
-    }
-
-    function placeMarkGps(id, isAvg, btn) {
-      if (!navigator.geolocation) { showToast('GPS非対応環境です。ドラッグで調整してください。'); return; }
-      if (!isAvg) {
-        navigator.geolocation.getCurrentPosition(pos => {
-          const loc = latLonToLocal(pos.coords.latitude, pos.coords.longitude);
-          state.marks[id].x = loc.x; state.marks[id].y = loc.y;
-          renderMarksTab(); updateHeader(); renderMap();
-          showToast(`${id} を現在地で設置しました`);
-        }, () => showToast('GPS権限を確認してください'), { enableHighAccuracy: true, timeout: 8000 });
-        return;
-      }
-      const samples = [];
-      if (btn) { btn.disabled = true; btn.textContent = '計測中(5秒)...'; }
-      const watchId = navigator.geolocation.watchPosition(pos => samples.push(pos.coords), () => {}, { enableHighAccuracy: true });
-      setTimeout(() => {
-        navigator.geolocation.clearWatch(watchId);
-        if (btn) { btn.disabled = false; btn.textContent = '◎ 5秒平均で設置'; }
-        if (!samples.length) { showToast('GPSサンプルを取得できませんでした'); return; }
-        const lat = samples.reduce((a, b) => a + b.latitude, 0) / samples.length;
-        const lon = samples.reduce((a, b) => a + b.longitude, 0) / samples.length;
-        const loc = latLonToLocal(lat, lon);
-        state.marks[id].x = loc.x; state.marks[id].y = loc.y;
-        renderMarksTab(); updateHeader(); renderMap();
-        showToast(`${id} を${samples.length}点平均で設置しました`);
-      }, 5000);
-    }
-
     function resizeCanvases() {
       const stage = document.getElementById('map-stage');
       if (!stage) return;
@@ -1772,6 +2514,16 @@
           document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
           document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === `tab-${btn.dataset.tab}`));
         });
+      });
+
+      // Wi-Fiステータスバッジタップで即時再チェック
+      document.getElementById('wifi-mini-badge').addEventListener('click', () => {
+        if (isSandboxedPreviewEnvironment()) {
+          showToast('プレビュー環境です。実機では親機Wi-Fiへ自動接続します。');
+          return;
+        }
+        pollParentGatewayOnce();
+        showToast('親機Wi-Fi（192.168.4.1）との接続を確認中...');
       });
 
       document.getElementById('fullscreen-btn').addEventListener('click', () => {
@@ -1798,47 +2550,26 @@
       document.getElementById('zoom-out-btn').addEventListener('click', () => { state.zoom = Math.max(state.minZoom, state.zoom / 1.35); updateZoomUI(); renderMap(); });
       document.getElementById('zoom-fit-btn').addEventListener('click', () => { fitCourseToView(); renderMap(); });
 
-      // マップのパン・ピンチズーム・マークドラッグ
-      let dragPan = false, dragMark = null, lx = 0, ly = 0, pinchDist = null, pinchZoom = 1, pinchAnchor = null;
-      const hitMark = (sx, sy) => {
-        const ids = state.appMode === 'start' ? ['Pin', 'RC'] : MARK_ORDER;
-        for (const id of ids) {
-          const m = state.marks[id];
-          if (!m || !m.active) continue;
-          const p = worldToScreen(m.x, m.y);
-          if (Math.hypot(p.sx - sx, p.sy - sy) <= 18) return id;
-        }
-        return null;
-      };
+      // マップのパン・ピンチズーム（誤操作防止のため海面パネル上でのマーク移動は無効）
+      let dragPan = false, lx = 0, ly = 0, pinchDist = null, pinchZoom = 1, pinchAnchor = null;
       seaCanvas.addEventListener('mousedown', e => {
-        const r = seaCanvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
-        dragMark = hitMark(sx, sy); dragPan = !dragMark;
-        if (dragMark) document.getElementById('drag-hint').classList.add('show');
-        else seaCanvas.classList.add('dragging');
-        lx = sx; ly = sy;
+        const r = seaCanvas.getBoundingClientRect();
+        dragPan = true;
+        seaCanvas.classList.add('dragging');
+        lx = e.clientX - r.left;
+        ly = e.clientY - r.top;
       });
       window.addEventListener('mousemove', e => {
-        if (!dragPan && !dragMark) return;
+        if (!dragPan) return;
         const r = seaCanvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
         const ppm = state.basePixelsPerMeter * state.zoom;
-        if (dragMark) {
-          const w = screenToWorld(sx, sy);
-          state.marks[dragMark].x = w.wx; state.marks[dragMark].y = w.wy;
-          const coordEl = document.getElementById(`mcoord-${dragMark}`);
-          if (coordEl) {
-            const ll = localToLatLon(w.wx, w.wy);
-            coordEl.textContent = `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)} (${w.wx.toFixed(1)}m, ${w.wy.toFixed(1)}m)`;
-          }
-          updateHeader();
-        } else {
-          state.camX -= (sx - lx) / ppm; state.camY += (sy - ly) / ppm;
-        }
+        state.camX -= (sx - lx) / ppm;
+        state.camY += (sy - ly) / ppm;
         lx = sx; ly = sy; renderMap();
       });
       window.addEventListener('mouseup', () => {
-        dragPan = false; dragMark = null;
+        dragPan = false;
         seaCanvas.classList.remove('dragging');
-        document.getElementById('drag-hint').classList.remove('show');
       });
       seaCanvas.addEventListener('wheel', e => {
         e.preventDefault();
@@ -1852,13 +2583,14 @@
       seaCanvas.addEventListener('touchstart', e => {
         const r = seaCanvas.getBoundingClientRect();
         if (e.touches.length === 2) {
-          dragPan = false; dragMark = null;
+          dragPan = false;
           pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
           pinchZoom = state.zoom;
           pinchAnchor = screenToWorld((e.touches[0].clientX + e.touches[1].clientX) * 0.5 - r.left, (e.touches[0].clientY + e.touches[1].clientY) * 0.5 - r.top);
         } else if (e.touches.length === 1) {
-          const sx = e.touches[0].clientX - r.left, sy = e.touches[0].clientY - r.top;
-          dragMark = hitMark(sx, sy); dragPan = !dragMark; lx = sx; ly = sy;
+          dragPan = true;
+          lx = e.touches[0].clientX - r.left;
+          ly = e.touches[0].clientY - r.top;
         }
       }, { passive: true });
       seaCanvas.addEventListener('touchmove', e => {
@@ -1872,14 +2604,16 @@
             state.camX += pinchAnchor.wx - after.wx; state.camY += pinchAnchor.wy - after.wy;
           }
           updateZoomUI(); renderMap();
-        } else if (e.touches.length === 1) {
+        } else if (e.touches.length === 1 && dragPan) {
           const sx = e.touches[0].clientX - r.left, sy = e.touches[0].clientY - r.top;
-          if (dragMark) { const w = screenToWorld(sx, sy); state.marks[dragMark].x = w.wx; state.marks[dragMark].y = w.wy; updateHeader(); }
-          else if (dragPan) { state.camX -= (sx - lx) / ppm; state.camY += (sy - ly) / ppm; }
+          state.camX -= (sx - lx) / ppm;
+          state.camY += (sy - ly) / ppm;
           lx = sx; ly = sy; renderMap();
         }
       }, { passive: false });
-      seaCanvas.addEventListener('touchend', () => { pinchDist = null; pinchAnchor = null; dragPan = false; dragMark = null; });
+      seaCanvas.addEventListener('touchend', () => {
+        pinchDist = null; pinchAnchor = null; dragPan = false;
+      });
 
       // バウ距離
       document.getElementById('bow-offset-input').addEventListener('input', e => {
@@ -2025,8 +2759,23 @@
       });
       document.getElementById('opt-laylines').addEventListener('change', e => { state.showLaylines = e.target.checked; renderMap(); });
       document.getElementById('opt-grid').addEventListener('change', e => { state.showGrid = e.target.checked; renderMap(); });
+      document.getElementById('opt-dark-map').addEventListener('change', e => {
+        state.showDarkMap = e.target.checked;
+        syncDarkMapUI();
+        renderMap();
+      });
+      document.getElementById('dark-map-btn').addEventListener('click', () => {
+        state.showDarkMap = !state.showDarkMap;
+        syncDarkMapUI();
+        renderMap();
+        showToast(state.showDarkMap ? 'ダーク地図を表示しました' : 'ダーク地図を非表示にしました');
+      });
       document.getElementById('toggle-potential-line-chk').addEventListener('change', e => { state.showPotentialLine = e.target.checked; renderMap(); });
-      document.getElementById('reset-marks-btn').addEventListener('click', () => { state.marks = JSON.parse(JSON.stringify(DEFAULT_MARKS)); renderMarksTab(); fitCourseToView(); updateHeader(); renderMap(); });
+      document.getElementById('reset-marks-btn').addEventListener('click', () => {
+        state.marks = JSON.parse(JSON.stringify(DEFAULT_MARKS));
+        renderMarksTab(); fitCourseToView(); updateHeader(); renderMap();
+        showToast('全マークを未設置（非表示）状態に戻しました');
+      });
 
       // スナップショット付きログ保存ボタン
       const savePanelBtn = document.getElementById('save-session-panel-btn');
@@ -2067,6 +2816,7 @@
         setPanelOpen(window.innerWidth > 768);
         renderLoggerSummary();
         renderMarksTab();
+        updateWifiBadgeUI();
         bindEvents();
 
         const params = new URLSearchParams(window.location.search);
@@ -2104,10 +2854,12 @@
 
         syncAccelUI();
         syncSoundButtonsUI();
+        syncDarkMapUI();
         updateLegendForColorMode();
         resizeCanvases();
         fitCourseToView();
         updateHeader();
+        startParentAutoPolling();
         requestAnimationFrame(tickTimer);
       } catch (err) {
         console.error('coach.html init error:', err);
