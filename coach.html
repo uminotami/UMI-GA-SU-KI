@@ -1055,12 +1055,12 @@
           <div class="marks-top-bar">
             <div class="marks-top-left">
               <span class="marks-top-title">📍 マーク設置</span>
-              <button id="wifi-mini-badge" class="wifi-mini-badge" type="button" title="親機Wi-Fiとの通信状態（タップで再確認）">Wi-Fi待機</button>
+              <button id="wifi-mini-badge" class="wifi-mini-badge" type="button" title="クラウド／親機との通信状態（タップで設定確認）">接続待機</button>
             </div>
             <button id="reset-marks-btn" class="chip-btn" type="button" style="padding:4px 8px; font-size:10px;">全リセット</button>
           </div>
           <div style="font-size:10px; color:var(--text-sub); padding:0 2px; line-height:1.4;">
-            親機（A/B/C）を選び「マーク設置」を押して5秒間静止。<strong>OK</strong>で自動表示＆「マーク削除」へ切替（削除で表示OFF・全RIB同期）。
+            親機（A/B/C）を選び「マーク設置」を押して5秒間静止。<strong>OK</strong>で自動表示＆「マーク削除」へ切替（削除で表示OFF・全RIB＆陸上同期）。
           </div>
 
           <div id="marks-list" style="display:flex; flex-direction:column; gap:7px;"></div>
@@ -1068,6 +1068,28 @@
 
         <!-- ==================== タブ3：風・設定 ==================== -->
         <div id="tab-settings" class="tab-body">
+          <!-- iPhoneテザリング＆クラウドLIVE中継設定（HTTPS・ダーク地図＆陸上観戦同時対応） -->
+          <div class="cfg-card" id="cloud-cfg-card">
+            <div class="cfg-head">
+              <div class="cfg-title">☁ クラウド中継（iPhoneテザリング連携）</div>
+              <span id="cloud-status-badge" class="cfg-badge">未設定</span>
+            </div>
+            <div class="cfg-desc">
+              親機がiPhoneテザリング経由で送信する Firebase Realtime Database URL を入力すると、海上ダーク地図・全RIBマーク同期・陸上LIVE観戦（index.html）がすべて同時稼働します。
+            </div>
+            <input
+              id="cloud-db-url-input"
+              type="url"
+              placeholder="https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app"
+              style="width:100%; padding:8px 9px; border-radius:8px; border:1px solid var(--border-light); background:var(--bg-input); color:var(--text-main); font-size:12px; font-family:monospace;"
+              spellcheck="false"
+            />
+            <div style="display:flex; gap:6px;">
+              <button id="cloud-save-btn" class="gps-place-btn avg" type="button" style="flex:1;">☁ 保存＆接続</button>
+              <button id="cloud-clear-btn" class="chip-btn" type="button">解除</button>
+            </div>
+          </div>
+
           <div class="cfg-card">
             <div class="cfg-head">
               <div class="cfg-title">📏 ロガー〜バウ（艇首）距離</div>
@@ -1298,6 +1320,8 @@
       marks: JSON.parse(JSON.stringify(DEFAULT_MARKS)),
 
       // 親機Wi-Fi自動通信＆マーク5秒静止計測状態（親機位置は海面非表示）
+      cloudDbUrl: '',
+      cloudConnected: false,
       parentConnected: false,
       connectedSelfId: '',
       didAutoAssignSelf: false,
@@ -1306,6 +1330,7 @@
       measuringMarkId: null,
 
       liveBoats: [],
+      liveTrails: {},      // { 'L01': [{ x, y, t, sog, cog }] }
       visibleBoatIds: new Set()
     };
 
@@ -1314,10 +1339,7 @@
     const shiftCanvas = document.getElementById('shift-canvas');
     const shiftCtx = shiftCanvas.getContext('2d');
     let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1;
-    let audioCtx = null, toastTimer = null, pollTimer = null;
-
-    // ダーク地図タイルキャッシュ（国土地理院 淡色地図タイル・APIキー不要）
-    const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
+    let audioCtx = null, toastTimer = null, pollTimer = null, metaSyncTimer = null;
     const tileCache = new Map();
     const MAX_TILE_CACHE = 160;
 
@@ -1562,6 +1584,7 @@
     function saveSharedConfig() {
       try {
         localStorage.setItem(SHARED_CONFIG_KEY, JSON.stringify({
+          cloudDbUrl: state.cloudDbUrl,
           appMode: state.appMode,
           startTimerBaseMin: state.startTimerBaseMin,
           startTimerFreeSec: state.startTimerFreeSec,
@@ -1583,6 +1606,7 @@
         const raw = localStorage.getItem(SHARED_CONFIG_KEY);
         if (!raw) return;
         const c = JSON.parse(raw);
+        if (typeof c.cloudDbUrl === 'string') state.cloudDbUrl = c.cloudDbUrl.trim().replace(/\/+$/, '');
         if (['run', 'start', 'race'].includes(c.appMode)) state.appMode = c.appMode;
         if (Number.isFinite(c.startTimerBaseMin)) state.startTimerBaseMin = c.startTimerBaseMin;
         if (Number.isFinite(c.startTimerFreeSec)) state.startTimerFreeSec = c.startTimerFreeSec;
@@ -1601,17 +1625,290 @@
     }
 
     /* ============================================================
-       親機Wi-Fi自動通信（親機座標は海面非表示・裏側でマーク設置＆同期に使用）
+       クラウド(HTTPS) / 親機自動通信（親機位置は海面非表示・裏側でマーク設置＆同期に使用）
        ============================================================ */
+    function getRegistryMapByLoggerId() {
+      const map = {};
+      try {
+        const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          (p.loggers || []).forEach(l => {
+            if (!l) return;
+            if (l.shortLabel) map[l.shortLabel] = l;
+            if (l.loggerId) map[l.loggerId] = l;
+          });
+        }
+      } catch (e) {}
+      return map;
+    }
+
     function updateWifiBadgeUI() {
       const badge = document.getElementById('wifi-mini-badge');
       const livePill = document.getElementById('bottom-live-pill');
+      const cloudBadge = document.getElementById('cloud-status-badge');
+      const isOnline = state.cloudConnected || state.parentConnected;
+
       if (badge) {
-        badge.classList.toggle('connected', state.parentConnected);
-        badge.textContent = state.parentConnected
-          ? `● ${getParentLabel(state.connectedSelfId || 'PARENT-A')} 接続`
-          : 'Wi-Fi待機';
+        badge.classList.toggle('connected', isOnline);
+        if (state.cloudConnected) {
+          const onlineParents = Object.keys(state.parentFixes).filter(k => (Date.now() - state.parentFixes[k].updatedMs) < 15000);
+          badge.textContent = onlineParents.length
+            ? `☁ 接続 (${onlineParents.map(k => k.replace('PARENT-', '')).join('/')})`
+            : '☁ クラウド接続中';
+        } else if (state.parentConnected) {
+          badge.textContent = `● ${getParentLabel(state.connectedSelfId || 'PARENT-A')} 接続`;
+        } else {
+          badge.textContent = state.cloudDbUrl ? '☁ 接続待機' : '☁ 未設定';
+        }
       }
+      if (cloudBadge) {
+        cloudBadge.classList.toggle('live-ok', state.cloudConnected);
+        cloudBadge.textContent = state.cloudConnected
+          ? '● 接続中 (HTTPS)'
+          : (state.cloudDbUrl ? '接続待機' : '未設定');
+      }
+      if (livePill) {
+        livePill.textContent = isOnline
+          ? `● LIVE 受信中 (${state.liveBoats.length}艇)`
+          : '● LIVE 受信待機中';
+      }
+    }
+
+    async function pushCoachMetaToCloud() {
+      if (!state.cloudDbUrl || isSandboxedPreviewEnvironment()) return;
+      try {
+        const payload = {
+          appMode: state.appMode,
+          baseWindDir: state.baseWindDir,
+          baseTackAngle: state.baseTackAngle,
+          recallRule: state.recallRule,
+          startTimerBaseMin: state.startTimerBaseMin,
+          startTimerFreeSec: state.startTimerFreeSec,
+          cdRunning: state.cdRunning,
+          cdRemainingSec: state.cdRemainingSec,
+          cdEndEpochMs: state.cdEndEpochMs,
+          roster: buildCurrentRosterSnapshot(),
+          updatedAt: Date.now()
+        };
+        await fetch(`${state.cloudDbUrl}/meta.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {}
+    }
+
+    function applyIncomingLivePayload(data, fromCloud) {
+      const nowMs = Date.now();
+      const regMap = getRegistryMapByLoggerId();
+
+      // 1. 親機GNSS測位（海面マップには描画せず、マーク設置時のみ利用）
+      const rawParents = Array.isArray(data.parents)
+        ? data.parents
+        : (data.parents && typeof data.parents === 'object' ? Object.values(data.parents) : []);
+      rawParents.forEach(p => {
+        if (!p || !p.id) return;
+        const ageMs = Number.isFinite(p.age) ? Number(p.age) * 1000 : 0;
+        state.parentFixes[p.id] = {
+          lat: Number(p.lat),
+          lon: Number(p.lon),
+          fix: Number(p.fix || 0),
+          siv: Number(p.siv || 0),
+          acc: Number(p.acc || 99.9),
+          updatedMs: nowMs - ageMs
+        };
+      });
+
+      // 2. マーク座標（設置・削除）の全RIB同期反映
+      const rawMarks = Array.isArray(data.marks)
+        ? data.marks
+        : (data.marks && typeof data.marks === 'object' ? Object.values(data.marks) : []);
+      let marksChanged = false;
+      rawMarks.forEach(m => {
+        if (!m || !m.id || !state.marks[m.id]) return;
+        const prevRev = state.markRevs[m.id] || 0;
+        const rev = Number(m.rev || m.updatedAt || 1);
+        if (rev > prevRev) {
+          state.markRevs[m.id] = rev;
+          if (m.deleted) {
+            state.marks[m.id].ok = false;
+            state.marks[m.id].active = false;
+            state.marks[m.id].setBy = '';
+            marksChanged = true;
+            if (m.from && m.from !== state.connectedSelfId) {
+              showToast(`📡 ${getParentLabel(m.from)} が ${m.id} を削除（引き上げ）しました`);
+            }
+          } else if (Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lon))) {
+            const loc = latLonToLocal(Number(m.lat), Number(m.lon));
+            state.marks[m.id].x = loc.x;
+            state.marks[m.id].y = loc.y;
+            state.marks[m.id].ok = true;
+            state.marks[m.id].active = true;
+            state.marks[m.id].setBy = m.from ? getParentLabel(m.from) : '同期';
+            if (m.from && DEFAULT_PARENT_UNITS.some(u => u.id === m.from)) {
+              state.marks[m.id].sourceId = m.from;
+            }
+            marksChanged = true;
+            if (m.from && m.from !== state.connectedSelfId) {
+              showToast(`📡 ${getParentLabel(m.from)} から ${m.id} の位置を受信・同期しました`);
+            }
+          }
+        }
+      });
+      if (marksChanged) {
+        renderMarksTab();
+        updateHeader();
+      }
+
+      // 3. OP艇データ（親機は含まれない）＋ロガー登録名簿の結合＆航跡記録
+      const rawBoats = Array.isArray(data.boats)
+        ? data.boats
+        : (data.boats && typeof data.boats === 'object' ? Object.values(data.boats) : []);
+      state.liveBoats = rawBoats
+        .filter(b => b && b.id && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lon)))
+        .map(b => {
+          const reg = regMap[b.id];
+          const loc = latLonToLocal(Number(b.lat), Number(b.lon));
+          if (!state.liveTrails[b.id]) state.liveTrails[b.id] = [];
+          const tr = state.liveTrails[b.id];
+          const lastPt = tr[tr.length - 1];
+          if (!lastPt || Math.hypot(loc.x - lastPt.x, loc.y - lastPt.y) >= 0.3 || (nowMs - lastPt.t) >= 2000) {
+            tr.push({ x: loc.x, y: loc.y, t: nowMs, sog: Number(b.sog || 0), cog: Number(b.cog || 0) });
+            if (tr.length > 600) tr.shift();
+          }
+          return {
+            ...b,
+            x: loc.x,
+            y: loc.y,
+            sail: (reg && reg.sail) ? reg.sail : b.id,
+            skipper: (reg && reg.skipper) ? reg.skipper : '',
+            color: (reg && reg.color) ? reg.color : '#38bdf8',
+            bowOffsetM: (reg && Number.isFinite(reg.bowOffsetM)) ? reg.bowOffsetM : state.bowOffsetM
+          };
+        });
+
+      const titleEl = document.getElementById('live-conn-title');
+      if (titleEl) {
+        titleEl.textContent = state.liveBoats.length > 0
+          ? `LIVE 受信中（${state.liveBoats.length}艇・${fromCloud ? 'クラウド中継' : '親機直結'}）`
+          : (fromCloud ? '☁ クラウド接続中（OP艇の電波待機中）' : '親機接続中（OP艇の電波待機中）');
+      }
+      renderMap();
+    }
+
+    async function pollParentGatewayOnce() {
+      if (isSandboxedPreviewEnvironment()) return;
+
+      // ① クラウドURL設定済みなら HTTPS で Firebase から取得（iPhoneテザリング＋標準Safari推奨）
+      if (state.cloudDbUrl) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 2000);
+          const res = await fetch(`${state.cloudDbUrl}/.json`, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(tid);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = (await res.json()) || {};
+          state.cloudConnected = true;
+          applyIncomingLivePayload(data, true);
+          updateWifiBadgeUI();
+          return;
+        } catch (e) {
+          if (state.cloudConnected) {
+            state.cloudConnected = false;
+            updateWifiBadgeUI();
+          }
+          return;
+        }
+      }
+
+      // ② クラウド未設定時は従来のローカル親機（192.168.4.1）へフォールバック
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 1400);
+        const res = await fetch(`${PARENT_API_BASE}/api/live`, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        state.parentConnected = true;
+        if (data.selfId) {
+          state.connectedSelfId = data.selfId;
+          if (!state.didAutoAssignSelf && DEFAULT_PARENT_UNITS.some(u => u.id === data.selfId)) {
+            state.didAutoAssignSelf = true;
+            MARK_ORDER.forEach(id => {
+              if (!state.marks[id].ok) state.marks[id].sourceId = data.selfId;
+            });
+            renderMarksTab();
+          }
+        }
+        applyIncomingLivePayload(data, false);
+        updateWifiBadgeUI();
+      } catch (e) {
+        if (state.parentConnected) {
+          state.parentConnected = false;
+          updateWifiBadgeUI();
+        }
+      }
+    }
+
+    function startParentAutoPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      if (metaSyncTimer) clearInterval(metaSyncTimer);
+      pollParentGatewayOnce();
+      pollTimer = setInterval(pollParentGatewayOnce, 1200);
+      metaSyncTimer = setInterval(pushCoachMetaToCloud, 15000);
+    }
+
+    async function broadcastMarkToAllParents(markId, lat, lon, fromId) {
+      let ok = false;
+      const rev = Date.now();
+      state.markRevs[markId] = rev;
+
+      if (state.cloudDbUrl && !isSandboxedPreviewEnvironment()) {
+        try {
+          const res = await fetch(`${state.cloudDbUrl}/marks/${encodeURIComponent(markId)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: markId, lat, lon, from: fromId, deleted: false, rev })
+          });
+          if (res.ok) ok = true;
+        } catch (e) {}
+      }
+      if (state.parentConnected) {
+        const qs = `id=${encodeURIComponent(markId)}&lat=${lat.toFixed(7)}&lon=${lon.toFixed(7)}&from=${encodeURIComponent(fromId)}`;
+        try {
+          const res = await fetch(`${PARENT_API_BASE}/api/setmark?${qs}`, { method: 'POST' });
+          if (res.ok) ok = true;
+        } catch (e) {}
+      }
+      return ok;
+    }
+
+    async function broadcastMarkDeleteToAllParents(markId, fromId) {
+      let ok = false;
+      const rev = Date.now();
+      state.markRevs[markId] = rev;
+
+      if (state.cloudDbUrl && !isSandboxedPreviewEnvironment()) {
+        try {
+          const res = await fetch(`${state.cloudDbUrl}/marks/${encodeURIComponent(markId)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: markId, lat: 0, lon: 0, from: fromId, deleted: true, rev })
+          });
+          if (res.ok) ok = true;
+        } catch (e) {}
+      }
+      if (state.parentConnected) {
+        const qs = `id=${encodeURIComponent(markId)}&from=${encodeURIComponent(fromId)}`;
+        try {
+          const res = await fetch(`${PARENT_API_BASE}/api/delmark?${qs}`, { method: 'POST' });
+          if (res.ok) ok = true;
+        } catch (e) {}
+      }
+      return ok;
+    }
       if (livePill) {
         livePill.textContent = state.parentConnected
           ? `● LIVE 受信中 (${state.liveBoats.length}艇)`
@@ -2373,6 +2670,27 @@
       drawLeaderPotentialLine();
 
       // OP艇のLIVE描画（親機GPSは通常表示しない）
+      const trailLimitMs = state.trailDurationSec === null ? 0 : (Date.now() - state.trailDurationSec * 1000);
+      state.liveBoats.forEach(b => {
+        const tr = state.liveTrails[b.id];
+        if (tr && tr.length > 1) {
+          seaCtx.save();
+          seaCtx.strokeStyle = b.color || '#38bdf8';
+          seaCtx.lineWidth = 2.2;
+          seaCtx.globalAlpha = 0.78;
+          seaCtx.beginPath();
+          let started = false;
+          for (let i = 0; i < tr.length; i++) {
+            if (trailLimitMs > 0 && tr[i].t < trailLimitMs) continue;
+            const sp = worldToScreen(tr[i].x, tr[i].y);
+            if (!started) { seaCtx.moveTo(sp.sx, sp.sy); started = true; }
+            else seaCtx.lineTo(sp.sx, sp.sy);
+          }
+          seaCtx.stroke();
+          seaCtx.restore();
+        }
+      });
+
       state.liveBoats.forEach(b => {
         const pos = (Number.isFinite(b.x) && Number.isFinite(b.y))
           ? { x: b.x, y: b.y }
@@ -2503,42 +2821,55 @@
       const sub = document.getElementById('live-mode-sub');
       if (sub) sub.textContent = mode === 'race' ? '(レース)' : (mode === 'start' ? '(スタート)' : '(走り・標準)');
       saveSharedConfig();
+      pushCoachMetaToCloud();
       fitCourseToView();
       updateHeader();
       renderMap();
     }
+      // 接続ステータスバッジタップでクラウド設定確認または再接続
+      document.getElementById('wifi-mini-badge').addEventListener('click', () => {
+        if (!state.cloudDbUrl) {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'settings'));
+          document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === 'tab-settings'));
+          const inp = document.getElementById('cloud-db-url-input');
+          if (inp) inp.focus();
+          showToast('クラウド中継URLを入力するとテザリング経由で全RIB＆陸上と同期できます');
+          return;
+        }
+        pollParentGatewayOnce();
+        showToast('クラウド中継との接続を再確認中...');
+      });
 
-    function setPanelOpen(open) {
-      state.panelOpen = Boolean(open);
-      const panel = document.getElementById('side-panel');
-      if (panel) panel.classList.toggle('closed', !state.panelOpen);
-      const lbl = document.getElementById('panel-toggle-label');
-      if (lbl) lbl.textContent = state.panelOpen ? 'パネル閉じる' : 'パネル';
-      setTimeout(resizeCanvases, 30);
-    }
+      // クラウド中継URL保存＆解除
+      document.getElementById('cloud-save-btn').addEventListener('click', () => {
+        const inp = document.getElementById('cloud-db-url-input');
+        const val = (inp ? inp.value : '').trim().replace(/\/+$/, '');
+        if (val && !val.startsWith('https://')) {
+          showToast('https:// から始まる Firebase Database URL を入力してください');
+          return;
+        }
+        state.cloudDbUrl = val;
+        state.cloudConnected = false;
+        saveSharedConfig();
+        updateWifiBadgeUI();
+        if (val) {
+          pushCoachMetaToCloud();
+          pollParentGatewayOnce();
+          showToast('クラウド中継URLを保存し、接続を開始しました');
+        } else {
+          showToast('クラウド中継URLをクリアしました');
+        }
+      });
 
-    function resizeCanvases() {
-      const stage = document.getElementById('map-stage');
-      if (!stage) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      seaW = Math.max(1, stage.clientWidth); seaH = Math.max(1, stage.clientHeight);
-      seaCanvas.width = Math.round(seaW * dpr); seaCanvas.height = Math.round(seaH * dpr);
-      seaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const r = shiftCanvas.getBoundingClientRect();
-      shiftW = Math.max(1, Math.round(r.width || 200)); shiftH = Math.max(1, Math.round(r.height || 28));
-      shiftCanvas.width = Math.round(shiftW * dpr); shiftCanvas.height = Math.round(shiftH * dpr);
-      shiftCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      updateZoomUI(); renderMap(); renderShiftGraph();
-    }
-
-    function bindEvents() {
-      document.getElementById('panel-toggle-btn').addEventListener('click', () => setPanelOpen(!state.panelOpen));
-      document.getElementById('tab-close-btn').addEventListener('click', () => setPanelOpen(false));
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === `tab-${btn.dataset.tab}`));
-        });
+      document.getElementById('cloud-clear-btn').addEventListener('click', () => {
+        state.cloudDbUrl = '';
+        state.cloudConnected = false;
+        const inp = document.getElementById('cloud-db-url-input');
+        if (inp) inp.value = '';
+        saveSharedConfig();
+        updateWifiBadgeUI();
+        showToast('クラウド中継を解除しました');
+      });
       });
 
       // Wi-Fiステータスバッジタップで即時再チェック
@@ -2691,6 +3022,13 @@
           if (state.soundMode === 'beep') playBeep(660, 120, 0.09);
         }
         updateCountdownUI();
+        pushCoachMetaToCloud();
+      };
+      const resetCd = () => {
+        state.cdRunning = false; state.cdEndEpochMs = null; state.cdLastWholeSec = null;
+        state.cdRemainingSec = state.startTimerBaseMin * 60 + state.startTimerFreeSec;
+        updateCountdownUI();
+        pushCoachMetaToCloud();
       };
       const resetCd = () => {
         state.cdRunning = false; state.cdEndEpochMs = null; state.cdLastWholeSec = null;
@@ -2775,12 +3113,12 @@
       }));
 
       // 風軸・タック角・表示オプション
-      document.getElementById('wind-dir-slider').addEventListener('input', e => { state.baseWindDir = parseInt(e.target.value, 10); updateHeader(); renderMap(); saveSharedConfig(); });
-      document.getElementById('tack-angle-slider').addEventListener('input', e => { state.baseTackAngle = parseInt(e.target.value, 10); updateHeader(); renderMap(); saveSharedConfig(); });
+      document.getElementById('wind-dir-slider').addEventListener('input', e => { state.baseWindDir = parseInt(e.target.value, 10); updateHeader(); renderMap(); saveSharedConfig(); pushCoachMetaToCloud(); });
+      document.getElementById('tack-angle-slider').addEventListener('input', e => { state.baseTackAngle = parseInt(e.target.value, 10); updateHeader(); renderMap(); saveSharedConfig(); pushCoachMetaToCloud(); });
       document.getElementById('auto-wind-btn').addEventListener('click', () => {
         state.baseWindDir = Math.round(normalizeDeg(bearingTo(state.marks.Pin.x, state.marks.Pin.y, state.marks.RC.x, state.marks.RC.y) - 90));
         document.getElementById('wind-dir-slider').value = state.baseWindDir;
-        updateHeader(); renderMap(); saveSharedConfig();
+        updateHeader(); renderMap(); saveSharedConfig(); pushCoachMetaToCloud();
       });
       document.getElementById('opt-laylines').addEventListener('change', e => { state.showLaylines = e.target.checked; renderMap(); });
       document.getElementById('opt-grid').addEventListener('change', e => { state.showGrid = e.target.checked; renderMap(); });
@@ -2848,6 +3186,9 @@
         const modeParam = params.get('mode');
         setAppMode(['run', 'start', 'race'].includes(modeParam) ? modeParam : state.appMode);
 
+        const cloudInp = document.getElementById('cloud-db-url-input');
+        if (cloudInp) cloudInp.value = state.cloudDbUrl || '';
+
         document.getElementById('wind-dir-slider').value = state.baseWindDir;
         document.getElementById('tack-angle-slider').value = state.baseTackAngle;
         document.getElementById('bow-offset-input').value = state.bowOffsetM.toFixed(1);
@@ -2884,6 +3225,7 @@
         resizeCanvases();
         fitCourseToView();
         updateHeader();
+        if (state.cloudDbUrl) pushCoachMetaToCloud();
         startParentAutoPolling();
         requestAnimationFrame(tickTimer);
       } catch (err) {
