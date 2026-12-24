@@ -955,7 +955,7 @@
           <button id="fullscreen-btn" class="fullscreen-btn" type="button">⛶ 全画面</button>
           <button id="dark-map-btn" class="map-toggle-btn active" type="button">🗺 ダーク地図</button>
         </div>
-        <div id="map-attrib" class="map-attrib show">© OpenStreetMap © CARTO</div>
+        <div id="map-attrib" class="map-attrib show">出典：国土地理院（地理院タイル）</div>
 
         <div class="map-overlay-br">
           <div class="zoom-row">
@@ -1316,8 +1316,8 @@
     let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1;
     let audioCtx = null, toastTimer = null, pollTimer = null;
 
-    // ダーク地図タイルキャッシュ（CARTO Dark Matter・高解像度@2x対応）
-    const DARK_TILE_URL = 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+    // ダーク地図タイルキャッシュ（国土地理院 淡色地図タイル・APIキー不要）
+    const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
     const tileCache = new Map();
     const MAX_TILE_CACHE = 160;
 
@@ -1385,7 +1385,6 @@
         tileCache.delete(oldestKey);
       }
       const entry = { img: new Image(), status: 'loading' };
-      entry.img.crossOrigin = 'anonymous';
       entry.img.onload = () => {
         entry.status = 'loaded';
         if (state.showDarkMap) renderMap();
@@ -1432,7 +1431,13 @@
       tMaxY = Math.min(maxTile, Math.floor(Math.max(a.y, b.y)));
 
       seaCtx.save();
-      seaCtx.globalAlpha = 0.88;
+      const supportsFilter = typeof seaCtx.filter === 'string';
+      if (supportsFilter) {
+        seaCtx.filter = 'invert(92%) hue-rotate(195deg) saturate(135%) brightness(82%) contrast(108%)';
+        seaCtx.globalAlpha = 0.88;
+      } else {
+        seaCtx.globalAlpha = 0.32;
+      }
       for (let tx = tMinX; tx <= tMaxX; tx++) {
         for (let ty = tMinY; ty <= tMaxY; ty++) {
           const entry = getDarkMapTile(z, tx, ty);
@@ -1447,8 +1452,9 @@
         }
       }
       // ディープマリン調の薄いフィルターを重ねて航跡・マークの視認性を確保
+      if (supportsFilter) seaCtx.filter = 'none';
       seaCtx.globalAlpha = 1;
-      seaCtx.fillStyle = 'rgba(7, 20, 38, 0.22)';
+      seaCtx.fillStyle = 'rgba(7, 20, 38, 0.28)';
       seaCtx.fillRect(0, 0, seaW, seaH);
       seaCtx.restore();
     }
