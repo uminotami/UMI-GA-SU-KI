@@ -733,190 +733,37 @@
     }
 
     function resolveViewerUrl() {
+      let baseUrl = '';
       try {
         const saved = localStorage.getItem(PUBLIC_VIEWER_URL_KEY);
-        if (saved && saved.trim()) return saved.trim();
+        if (saved && saved.trim()) baseUrl = saved.trim();
       } catch (e) {
         // 無視
       }
 
-      if (!isSandboxedPreviewEnvironment() && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
-        try {
-          return new URL('index.html', window.location.href).href;
-        } catch (e) {
-          // フォールバックへ
+      if (!baseUrl) {
+        if (!isSandboxedPreviewEnvironment() && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+          try {
+            baseUrl = new URL('index.html', window.location.href).href;
+          } catch (e) {
+            // フォールバックへ
+          }
         }
+        if (!baseUrl) baseUrl = 'https://your-account.github.io/dinghy-coach-gps/index.html';
       }
-      return 'https://your-account.github.io/dinghy-coach-gps/index.html';
+
+      // クラウド中継URLが設定済みかつURLに未付与なら ?db=... を自動付与（保護者側の設定を完全ゼロ化）
+      try {
+        const cfg = loadSharedConfig();
+        if (cfg.cloudDbUrl && !baseUrl.includes('db=')) {
+          const u = new URL(baseUrl);
+          u.searchParams.set('db', cfg.cloudDbUrl);
+          return u.href;
+        }
+      } catch (e) {}
+
+      return baseUrl;
     }
 
     function renderQrCode(urlText) {
-      const canvas = document.getElementById('qr-canvas');
-      const fallback = document.getElementById('qr-fallback');
-      if (!canvas) return;
-
-      try {
-        if (typeof qrcode !== 'function' || !urlText) {
-          throw new Error('QR generator not ready');
-        }
-        const qr = qrcode(0, 'M');
-        qr.addData(urlText);
-        qr.make();
-
-        const moduleCount = qr.getModuleCount();
-        const quietZone = 3;
-        const totalModules = moduleCount + quietZone * 2;
-        const size = 216;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        canvas.width = size * dpr;
-        canvas.height = size * dpr;
-        canvas.style.width = `${size}px`;
-        canvas.style.height = `${size}px`;
-
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // 白背景（カメラ認識用の余白確保）
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, size, size);
-
-        // モジュール描画（サブピクセル隙間防止）
-        const cell = size / totalModules;
-        ctx.fillStyle = '#071426';
-        for (let r = 0; r < moduleCount; r++) {
-          for (let c = 0; c < moduleCount; c++) {
-            if (qr.isDark(r, c)) {
-              const x = Math.floor((c + quietZone) * cell);
-              const y = Math.floor((r + quietZone) * cell);
-              const w = Math.ceil((c + quietZone + 1) * cell) - x;
-              const h = Math.ceil((r + quietZone + 1) * cell) - y;
-              ctx.fillRect(x, y, w, h);
-            }
-          }
-        }
-        canvas.classList.remove('hidden');
-        if (fallback) fallback.classList.add('hidden');
-      } catch (err) {
-        canvas.classList.add('hidden');
-        if (fallback) fallback.classList.remove('hidden');
-      }
-    }
-
-    function openShareModal() {
-      const modal = document.getElementById('share-modal');
-      const input = document.getElementById('viewer-url-input');
-      if (!modal || !input) return;
-
-      const url = resolveViewerUrl();
-      input.value = url;
-      renderQrCode(url);
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeShareModal() {
-      const modal = document.getElementById('share-modal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    /* ============================================================
-       5. 時計表示 & イベントバインド
-       ============================================================ */
-    function updateClock() {
-      const el = document.getElementById('clock-text');
-      if (!el) return;
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      el.textContent = `${hh}:${mm}:${ss}`;
-    }
-
-    function bindEvents() {
-      // 観戦QRモーダル開閉
-      document.getElementById('header-share-btn').addEventListener('click', openShareModal);
-      document.getElementById('card-share-viewer-btn').addEventListener('click', openShareModal);
-      document.getElementById('close-share-modal-btn').addEventListener('click', closeShareModal);
-      document.getElementById('share-modal').addEventListener('click', (e) => {
-        if (e.target.id === 'share-modal') closeShareModal();
-      });
-
-      // 観戦URL編集時のリアルタイムQR更新＆保存
-      const urlInput = document.getElementById('viewer-url-input');
-      urlInput.addEventListener('input', (e) => {
-        const val = e.target.value.trim();
-        try {
-          if (val) localStorage.setItem(PUBLIC_VIEWER_URL_KEY, val);
-          else localStorage.removeItem(PUBLIC_VIEWER_URL_KEY);
-        } catch (err) {
-          // 無視
-        }
-        renderQrCode(val);
-      });
-
-      // 観戦URLコピー
-      document.getElementById('copy-viewer-url-btn').addEventListener('click', () => {
-        const url = urlInput.value.trim() || resolveViewerUrl();
-        copyTextToClipboard(url, '陸上観戦用URL（index.html）をコピーしました');
-      });
-
-      // iPhoneネイティブ共有シート（LINE / AirDrop / メール等）
-      document.getElementById('native-share-btn').addEventListener('click', async () => {
-        const url = urlInput.value.trim() || resolveViewerUrl();
-        if (navigator.share) {
-          try {
-            await navigator.share({
-              title: 'Dinghy Coach GPS - 陸上LIVE観戦',
-              text: '海面パネルとライブ解析（閲覧専用）はこちらからご覧いただけます。',
-              url
-            });
-          } catch (err) {
-            // ユーザーキャンセル時は何もしない
-          }
-        } else {
-          copyTextToClipboard(url, '共有機能が非対応のため観戦URLをコピーしました');
-        }
-      });
-
-      // 登録データJSONバックアップコピー
-      document.getElementById('copy-backup-btn').addEventListener('click', () => {
-        const reg = loadOrInitRegistry();
-        copyTextToClipboard(
-          JSON.stringify(reg, null, 2),
-          'ロガー割当・選手名簿のバックアップJSONをコピーしました'
-        );
-      });
-
-      // プレビュー用サンドボックス内のみ未配置ファイルへの404遷移を防止（GitHub Pages本番では通常遷移）
-      document.querySelectorAll('[data-nav-link]').forEach(link => {
-        link.addEventListener('click', (e) => {
-          if (isSandboxedPreviewEnvironment()) {
-            e.preventDefault();
-            const href = link.getAttribute('data-nav-link');
-            const title = link.getAttribute('data-nav-title') || href;
-            showToast(`GitHub Pages上では「${title} (${href})」へ遷移します`);
-          }
-        });
-      });
-
-      // 別タブでロガー登録が更新された場合に即座にサマリーへ反映
-      window.addEventListener('storage', (e) => {
-        if (e.key === REGISTRY_STORAGE_KEY || e.key === SHARED_CONFIG_KEY) {
-          renderDashboardSummary();
-        }
-      });
-    }
-
-    window.onload = function () {
-      renderDashboardSummary();
-      updateClock();
-      setInterval(updateClock, 1000);
-      bindEvents();
-    };
-  </script>
-</body>
-</html>
+// ... existing code ... -->
