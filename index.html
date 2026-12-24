@@ -267,6 +267,11 @@
       font-weight: 800;
       cursor: pointer;
     }
+    .cd-sound-btn.voice {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
     .cd-sound-btn.muted {
       border-color: var(--border-light);
       background: var(--bg-input);
@@ -318,10 +323,7 @@
     .compass-arrow { width: 2px; height: 13px; background: linear-gradient(180deg, var(--red) 0%, var(--accent) 100%); margin-top: 2px; }
 
     .fullscreen-btn {
-      position: absolute;
-      left: 10px;
-      bottom: 12px;
-      z-index: 22;
+      position: static;
       padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-light);
@@ -331,6 +333,52 @@
       font-weight: 800;
       cursor: pointer;
     }
+
+    .map-bottom-left {
+      position: absolute;
+      left: 10px;
+      bottom: 12px;
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .map-toggle-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      background: rgba(9, 23, 43, 0.9);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .map-toggle-btn.active {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+    }
+
+    .map-attrib {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      transform: translateX(-50%);
+      z-index: 16;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(7, 20, 38, 0.68);
+      color: rgba(148, 163, 184, 0.85);
+      font-size: 9px;
+      font-weight: 600;
+      pointer-events: none;
+      white-space: nowrap;
+      display: none;
+    }
+    .map-attrib.show { display: block; }
 
     .map-overlay-br {
       position: absolute;
@@ -625,7 +673,7 @@
             <div class="cd-top">
               <div id="hud-cd-time" class="cd-time">03:10</div>
               <div id="hud-cd-status" class="cd-status">海上タイマー同期中</div>
-              <button id="cd-sound-btn" class="cd-sound-btn" type="button">🔔 音ON</button>
+              <button id="cd-sound-btn" class="cd-sound-btn muted" type="button">🔕 消音</button>
             </div>
           </div>
 
@@ -652,7 +700,11 @@
           <div class="compass-arrow"></div>
         </div>
 
-        <button id="fullscreen-btn" class="fullscreen-btn" type="button">⛶ 全画面</button>
+        <div class="map-bottom-left">
+          <button id="fullscreen-btn" class="fullscreen-btn" type="button">⛶ 全画面</button>
+          <button id="dark-map-btn" class="map-toggle-btn active" type="button">🗺 ダーク地図 ON</button>
+        </div>
+        <div id="map-attrib" class="map-attrib show">© OpenStreetMap © CARTO</div>
 
         <div class="map-overlay-br">
           <div class="zoom-row">
@@ -725,20 +777,20 @@
        ============================================================ */
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
     const SHARED_CONFIG_KEY = 'dinghy_coach_shared_config_v1';
-    const ORIGIN_LAT = 35.29120;
-    const ORIGIN_LON = 139.57250;
+    const ORIGIN_LAT = 35.27400; // 基準緯度（葉山沖・海上練習エリア）
+    const ORIGIN_LON = 139.55800; // 基準経度
     const METERS_PER_LAT = 111320;
     const METERS_PER_LON = 111320 * Math.cos(ORIGIN_LAT * Math.PI / 180);
     const MARK_ORDER = ['Pin', 'RC', 'M1', 'M2', '4S', '4P', 'FP', 'FB'];
     const DEFAULT_MARKS = {
-      Pin: { id: 'Pin', label: 'Pin', x: -45, y: 0, color: '#fb7185', shape: 'circle', active: true },
-      RC:  { id: 'RC',  label: 'RC',  x:  45, y: 0, color: '#38bdf8', shape: 'square', active: true },
-      M1:  { id: 'M1',  label: 'M1',  x:   0, y: 338, color: '#fb923c', shape: 'circle', active: true },
-      M2:  { id: 'M2',  label: 'M2',  x: -145, y: 193, color: '#fb923c', shape: 'circle', active: true },
-      '4S':{ id: '4S',  label: '4S',  x: -24, y: 48, color: '#c084fc', shape: 'circle', active: true },
-      '4P':{ id: '4P',  label: '4P',  x:  24, y: 48, color: '#c084fc', shape: 'circle', active: true },
-      FP:  { id: 'FP',  label: 'FP',  x: -16, y: 392, color: '#34d399', shape: 'circle', active: true },
-      FB:  { id: 'FB',  label: 'FB',  x:  16, y: 392, color: '#34d399', shape: 'square', active: true }
+      Pin: { id: 'Pin', label: 'Pin', x: -45, y: 0, color: '#fb7185', shape: 'circle', active: false },
+      RC:  { id: 'RC',  label: 'RC',  x:  45, y: 0, color: '#38bdf8', shape: 'square', active: false },
+      M1:  { id: 'M1',  label: 'M1',  x:   0, y: 338, color: '#fb923c', shape: 'circle', active: false },
+      M2:  { id: 'M2',  label: 'M2',  x: -145, y: 193, color: '#fb923c', shape: 'circle', active: false },
+      '4S':{ id: '4S',  label: '4S',  x: -24, y: 48, color: '#c084fc', shape: 'circle', active: false },
+      '4P':{ id: '4P',  label: '4P',  x:  24, y: 48, color: '#c084fc', shape: 'circle', active: false },
+      FP:  { id: 'FP',  label: 'FP',  x: -16, y: 392, color: '#34d399', shape: 'circle', active: false },
+      FB:  { id: 'FB',  label: 'FB',  x:  16, y: 392, color: '#34d399', shape: 'square', active: false }
     };
 
     const state = {
@@ -746,12 +798,13 @@
       colorMode: 'axis',
       baseWindDir: 0,
       baseTackAngle: 45,
+      showDarkMap: true,
       showLaylines: true,
       showGrid: true,
       showPotentialLine: true,
       panelOpen: true,
       fullscreenMap: false,
-      soundOn: true,
+      soundMode: 'mute', // 'mute' | 'voice' | 'beep'（デフォルトは消音）
       cdRunning: false,
       cdRemainingSec: 0,
       camX: -18,
@@ -769,7 +822,183 @@
     const seaCtx = seaCanvas.getContext('2d');
     const shiftCanvas = document.getElementById('shift-canvas');
     const shiftCtx = shiftCanvas.getContext('2d');
-    let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1, toastTimer = null;
+    let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1, toastTimer = null, audioCtx = null;
+
+    // ダーク地図タイルキャッシュ（CARTO Dark Matter・高解像度@2x対応）
+    const DARK_TILE_URL = 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+    const tileCache = new Map();
+    const MAX_TILE_CACHE = 160;
+
+    function playBeep(freq = 880, durMs = 140, gainLevel = 0.12) {
+      if (state.soundMode === 'mute') return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.frequency.value = freq; g.gain.value = gainLevel;
+        osc.connect(g); g.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        osc.start(now); g.gain.exponentialRampToValueAtTime(0.0001, now + durMs / 1000); osc.stop(now + durMs / 1000 + 0.02);
+      } catch (e) {}
+    }
+
+    function speakCountdownText(text) {
+      if (state.soundMode !== 'voice') return;
+      try {
+        if (!('speechSynthesis' in window)) { playBeep(760, 140, 0.11); return; }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP'; u.rate = 1.08; u.pitch = 1.0; u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function triggerCountdownCue(wholeSec) {
+      if (state.soundMode === 'mute') return;
+      if (wholeSec === 0) {
+        if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+        playBeep(1046, 520, 0.18);
+        return;
+      }
+      if (wholeSec >= 60 && wholeSec % 60 === 0) {
+        if (state.soundMode === 'voice') speakCountdownText(`${wholeSec / 60}分`);
+        else playBeep(880, 220, 0.13);
+      } else if (wholeSec < 60 && wholeSec >= 10 && wholeSec % 10 === 0) {
+        if (state.soundMode === 'voice') speakCountdownText(`${wholeSec}秒`);
+        else playBeep(820, 170, 0.12);
+      } else if (wholeSec >= 1 && wholeSec <= 9) {
+        const COUNT_WORDS = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+        if (state.soundMode === 'voice') speakCountdownText(COUNT_WORDS[wholeSec]);
+        else playBeep(660, 110, 0.10);
+      }
+    }
+
+    function syncSoundButtonUI() {
+      const btn = document.getElementById('cd-sound-btn');
+      if (!btn) return;
+      btn.classList.remove('muted', 'voice');
+      if (state.soundMode === 'voice') {
+        btn.textContent = '🗣 音声';
+        btn.classList.add('voice');
+      } else if (state.soundMode === 'beep') {
+        btn.textContent = '🔔 ビープ';
+      } else {
+        btn.textContent = '🔕 消音';
+        btn.classList.add('muted');
+      }
+    }
+
+    function normalizeDeg(d) { return ((d % 360) + 360) % 360; }
+    function degToCompass(d) {
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return dirs[Math.round(normalizeDeg(d) / 22.5) % 16];
+    }
+    function localToLatLon(x, y) {
+      return { lat: ORIGIN_LAT + y / METERS_PER_LAT, lon: ORIGIN_LON + x / METERS_PER_LON };
+    }
+    function latLonToLocal(lat, lon) {
+      return { x: (lon - ORIGIN_LON) * METERS_PER_LON, y: (lat - ORIGIN_LAT) * METERS_PER_LAT };
+    }
+    function latLonToTileFloat(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const x = ((lon + 180) / 360) * n;
+      const latRad = Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180;
+      const y = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+      return { x, y };
+    }
+    function tileToLatLon(tx, ty, z) {
+      const n = Math.pow(2, z);
+      const lon = (tx / n) * 360 - 180;
+      const latRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / n)));
+      return { lat: latRad * 180 / Math.PI, lon };
+    }
+    function getDarkMapTile(z, tx, ty) {
+      const key = `${z}/${tx}/${ty}`;
+      const existing = tileCache.get(key);
+      if (existing) return existing;
+      if (tileCache.size >= MAX_TILE_CACHE) {
+        const oldestKey = tileCache.keys().next().value;
+        tileCache.delete(oldestKey);
+      }
+      const entry = { img: new Image(), status: 'loading' };
+      entry.img.crossOrigin = 'anonymous';
+      entry.img.onload = () => {
+        entry.status = 'loaded';
+        if (state.showDarkMap) renderMap();
+      };
+      entry.img.onerror = () => {
+        entry.status = 'error';
+      };
+      entry.img.src = DARK_TILE_URL.replace('{z}', z).replace('{x}', tx).replace('{y}', ty);
+      tileCache.set(key, entry);
+      return entry;
+    }
+    function drawDarkMapTiles() {
+      if (!state.showDarkMap) return;
+      const ppm = state.basePixelsPerMeter * state.zoom;
+      const mPerPx = 1 / Math.max(0.0001, ppm);
+      const eqMetersPerPx = 156543.03392 * Math.cos(ORIGIN_LAT * Math.PI / 180);
+      let z = Math.round(Math.log2(eqMetersPerPx / mPerPx));
+      z = Math.max(5, Math.min(18, z));
+
+      const tlW = screenToWorld(0, 0);
+      const brW = screenToWorld(seaW, seaH);
+      const nwLL = localToLatLon(tlW.wx, tlW.wy);
+      const seLL = localToLatLon(brW.wx, brW.wy);
+
+      let tMinX, tMaxX, tMinY, tMaxY;
+      while (z > 5) {
+        const a = latLonToTileFloat(nwLL.lat, nwLL.lon, z);
+        const b = latLonToTileFloat(seLL.lat, seLL.lon, z);
+        tMinX = Math.floor(Math.min(a.x, b.x));
+        tMaxX = Math.floor(Math.max(a.x, b.x));
+        tMinY = Math.floor(Math.min(a.y, b.y));
+        tMaxY = Math.floor(Math.max(a.y, b.y));
+        if ((tMaxX - tMinX + 1) * (tMaxY - tMinY + 1) <= 64) break;
+        z--;
+      }
+      const a = latLonToTileFloat(nwLL.lat, nwLL.lon, z);
+      const b = latLonToTileFloat(seLL.lat, seLL.lon, z);
+      const maxTile = Math.pow(2, z) - 1;
+      tMinX = Math.max(0, Math.floor(Math.min(a.x, b.x)));
+      tMaxX = Math.min(maxTile, Math.floor(Math.max(a.x, b.x)));
+      tMinY = Math.max(0, Math.floor(Math.min(a.y, b.y)));
+      tMaxY = Math.min(maxTile, Math.floor(Math.max(a.y, b.y)));
+
+      seaCtx.save();
+      seaCtx.globalAlpha = 0.88;
+      for (let tx = tMinX; tx <= tMaxX; tx++) {
+        for (let ty = tMinY; ty <= tMaxY; ty++) {
+          const entry = getDarkMapTile(z, tx, ty);
+          if (entry.status !== 'loaded') continue;
+          const tileNW = tileToLatLon(tx, ty, z);
+          const tileSE = tileToLatLon(tx + 1, ty + 1, z);
+          const wNW = latLonToLocal(tileNW.lat, tileNW.lon);
+          const wSE = latLonToLocal(tileSE.lat, tileSE.lon);
+          const sNW = worldToScreen(wNW.x, wNW.y);
+          const sSE = worldToScreen(wSE.x, wSE.y);
+          seaCtx.drawImage(entry.img, sNW.sx, sNW.sy, (sSE.sx - sNW.sx) + 0.6, (sSE.sy - sNW.sy) + 0.6);
+        }
+      }
+      seaCtx.globalAlpha = 1;
+      seaCtx.fillStyle = 'rgba(7, 20, 38, 0.22)';
+      seaCtx.fillRect(0, 0, seaW, seaH);
+      seaCtx.restore();
+    }
+    function syncDarkMapUI() {
+      const btn = document.getElementById('dark-map-btn');
+      const attr = document.getElementById('map-attrib');
+      if (btn) {
+        btn.classList.toggle('active', state.showDarkMap);
+        btn.textContent = state.showDarkMap ? '🗺 ダーク地図 ON' : '🗺 地図 OFF';
+      }
+      if (attr) attr.classList.toggle('show', state.showDarkMap);
+    }
 
     function showToast(msg, ms = 2400) {
       const el = document.getElementById('toast');
@@ -778,15 +1007,6 @@
       el.classList.add('show');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove('show'), ms);
-    }
-
-    function normalizeDeg(d) { return ((d % 360) + 360) % 360; }
-    function degToCompass(d) {
-      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-      return dirs[Math.round(normalizeDeg(d) / 22.5) % 16];
-    }
-    function latLonToLocal(lat, lon) {
-      return { x: (lon - ORIGIN_LON) * METERS_PER_LON, y: (lat - ORIGIN_LAT) * METERS_PER_LAT };
     }
 
     function loadSharedConfig() {
@@ -807,6 +1027,203 @@
     function syncModeButtonsUI() {
       document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.appmode === state.appMode);
+      });
+    }
+
+    function renderRegistrySummary() {
+      const el = document.getElementById('viewer-reg-summary');
+      if (!el) return;
+      try {
+        const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          const list = (p.loggers || []).filter(l => l.active && l.sail && l.sail.trim());
+          el.textContent = list.length ? `登録済出艇: ${list.length}台` : '登録済出艇: 0台';
+          return;
+        }
+      } catch (e) {}
+      el.textContent = '登録済出艇: 10台（初期マスター）';
+    }
+
+    function worldToScreen(wx, wy) {
+      const ppm = state.basePixelsPerMeter * state.zoom;
+      return { sx: seaW * 0.5 + (wx - state.camX) * ppm, sy: seaH * 0.5 - (wy - state.camY) * ppm };
+    }
+    function screenToWorld(sx, sy) {
+      const ppm = state.basePixelsPerMeter * state.zoom;
+      return { wx: state.camX + (sx - seaW * 0.5) / ppm, wy: state.camY - (sy - seaH * 0.5) / ppm };
+    }
+
+    function fitCourseToView() {
+      const ids = state.appMode === 'start' ? ['Pin', 'RC'] : MARK_ORDER;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      ids.forEach(id => {
+        const m = state.marks[id];
+        if (!m || !m.active) return;
+        minX = Math.min(minX, m.x); maxX = Math.max(maxX, m.x);
+        minY = Math.min(minY, m.y); maxY = Math.max(maxY, m.y);
+      });
+      // 全マーク未設置時はデフォルト海面範囲に合わせて縮尺を維持
+      if (!Number.isFinite(minX)) {
+        ids.forEach(id => {
+          const m = state.marks[id];
+          if (!m) return;
+          minX = Math.min(minX, m.x); maxX = Math.max(maxX, m.x);
+          minY = Math.min(minY, m.y); maxY = Math.max(maxY, m.y);
+        });
+      }
+      if (!Number.isFinite(minX)) return;
+      state.camX = (minX + maxX) * 0.5;
+      state.camY = (minY + maxY) * 0.5;
+      const ppmFit = Math.min(Math.max(120, seaW * 0.78) / Math.max(40, maxX - minX + 90), Math.max(120, seaH * 0.80) / Math.max(40, maxY - minY + 90));
+      state.basePixelsPerMeter = Math.max(0.25, ppmFit);
+      state.zoom = 1.0;
+      updateZoomUI();
+    }
+
+    function updateZoomUI() {
+      const zl = document.getElementById('zoom-label');
+      if (zl) zl.textContent = state.zoom >= 10 ? `${state.zoom.toFixed(0)}x` : `${state.zoom.toFixed(1)}x`;
+      const ppm = state.basePixelsPerMeter * state.zoom;
+      const choices = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2];
+      let chosen = choices[choices.length - 1];
+      for (const c of choices) {
+        const px = c * ppm;
+        if (px >= 36 && px <= 140) { chosen = c; break; }
+        if (px > 140) chosen = c;
+      }
+      const st = document.getElementById('scale-text');
+      const sb = document.getElementById('scale-bar-line');
+      if (st) st.textContent = chosen < 1 ? `${Math.round(chosen * 100)}cm` : `${chosen}m`;
+      if (sb) sb.style.width = `${Math.max(18, Math.min(150, chosen * ppm))}px`;
+    }
+
+    function updateLegendForColorMode() {
+      const lt = document.getElementById('legend-title');
+      const lb = document.getElementById('legend-bar');
+      const ll = document.getElementById('legend-labels');
+      if (!lt || !lb || !ll) return;
+      if (state.colorMode === 'axis') {
+        lt.textContent = '理想針路からの偏差（上マーク方向が +）';
+        lb.className = 'legend-bar';
+        ll.innerHTML = '<span style="color:var(--red);">-12° ヘダー</span><span style="color:var(--text-sub);">±0° 基準</span><span style="color:var(--green);">+12° リフト</span>';
+      } else if (state.colorMode === 'sog') {
+        lt.textContent = '艇速ヒートマップ (SOG)';
+        lb.className = 'legend-bar sog';
+        ll.innerHTML = '<span style="color:#60a5fa;">2.0kt</span><span style="color:var(--green);">3.8kt</span><span style="color:var(--red);">5.6kt</span>';
+      } else {
+        lt.textContent = '艇ごとの識別カラーで表示中';
+        lb.className = 'legend-bar';
+        ll.innerHTML = '<span style="color:var(--text-sub);">セール色分け</span><span style="color:var(--yellow);">OCS黄色点滅</span>';
+      }
+    }
+
+    function drawLeaderPotentialLine() {
+      const leaderLabelEl = document.getElementById('potential-leader-label');
+      if (!state.showPotentialLine) {
+        if (leaderLabelEl) leaderLabelEl.textContent = 'OFF';
+        return;
+      }
+      if (!state.liveBoats.length) {
+        if (leaderLabelEl) leaderLabelEl.textContent = '---';
+        return;
+      }
+      if (state.appMode !== 'run' && state.cdRunning && state.cdRemainingSec > 0) {
+        if (leaderLabelEl) leaderLabelEl.textContent = 'スタート前';
+        return;
+      }
+
+      const wRad = state.baseWindDir * Math.PI / 180;
+      const ux = Math.sin(wRad), uy = Math.cos(wRad);
+      const hasFilter = state.visibleBoatIds && state.visibleBoatIds.size > 0;
+      const candidates = state.liveBoats
+        .filter(b => !hasFilter || state.visibleBoatIds.has(b.id))
+        .map(b => {
+          const pos = (Number.isFinite(b.x) && Number.isFinite(b.y))
+            ? { x: b.x, y: b.y }
+            : (Number.isFinite(b.lat) && Number.isFinite(b.lon) ? latLonToLocal(b.lat, b.lon) : null);
+          if (!pos) return null;
+          const proj = pos.x * ux + pos.y * uy;
+          const score = Number.isFinite(b.score) ? b.score : proj;
+          return { boat: b, x: pos.x, y: pos.y, score };
+        })
+        .filter(Boolean);
+
+      if (!candidates.length) {
+        if (leaderLabelEl) leaderLabelEl.textContent = '---';
+        return;
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+      const leader = candidates.find(c => !c.boat.finished && (c.boat.leg === undefined || c.boat.leg < 8)) || candidates[0];
+      const rankNum = Number.isFinite(leader.boat.rank) ? leader.boat.rank : 1;
+      if (leaderLabelEl) {
+        leaderLabelEl.textContent = `#${rankNum} ${leader.boat.sail || leader.boat.id || ''}`;
+      }
+
+      const perpX = Math.cos(wRad);
+      const perpY = -Math.sin(wRad);
+      const spanM = 900;
+      const pL = worldToScreen(leader.x - perpX * spanM, leader.y - perpY * spanM);
+      const pR = worldToScreen(leader.x + perpX * spanM, leader.y + perpY * spanM);
+
+      seaCtx.save();
+      seaCtx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+      seaCtx.lineWidth = 5;
+      seaCtx.beginPath();
+      seaCtx.moveTo(pL.sx, pL.sy);
+      seaCtx.lineTo(pR.sx, pR.sy);
+      seaCtx.stroke();
+
+      seaCtx.strokeStyle = 'rgba(250, 204, 21, 0.88)';
+      seaCtx.lineWidth = 1.8;
+      seaCtx.setLineDash([8, 5]);
+      seaCtx.beginPath();
+      seaCtx.moveTo(pL.sx, pL.sy);
+      seaCtx.lineTo(pR.sx, pR.sy);
+      seaCtx.stroke();
+      seaCtx.restore();
+    }
+
+    function renderMap() {
+      seaCtx.clearRect(0, 0, seaW, seaH);
+      drawDarkMapTiles();
+      const ppm = state.basePixelsPerMeter * state.zoom;
+      if (state.showGrid) {
+        let step = 50;
+        if (ppm >= 90) step = 0.5; else if (ppm >= 40) step = 1; else if (ppm >= 18) step = 2;
+        else if (ppm >= 8) step = 5; else if (ppm >= 4) step = 10; else if (ppm >= 1.8) step = 20;
+        const tl = screenToWorld(0, 0), br = screenToWorld(seaW, seaH);
+        seaCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)'; seaCtx.lineWidth = 1;
+        seaCtx.beginPath();
+        for (let x = Math.floor(tl.wx / step) * step; x <= Math.ceil(br.wx / step) * step; x += step) {
+          const { sx } = worldToScreen(x, 0); seaCtx.moveTo(sx, 0); seaCtx.lineTo(sx, seaH);
+        }
+        for (let y = Math.floor(br.wy / step) * step; y <= Math.ceil(tl.wy / step) * step; y += step) {
+          const { sy } = worldToScreen(0, y); seaCtx.moveTo(0, sy); seaCtx.lineTo(seaW, sy);
+        }
+        seaCtx.stroke();
+      }
+      const p = state.marks.Pin, r = state.marks.RC;
+      if (p.active && r.active) {
+        const sp = worldToScreen(p.x, p.y), sr = worldToScreen(r.x, r.y);
+        seaCtx.save(); seaCtx.strokeStyle = 'rgba(241, 245, 249, 0.72)'; seaCtx.lineWidth = 2; seaCtx.setLineDash([6, 5]);
+        seaCtx.beginPath(); seaCtx.moveTo(sp.sx, sp.sy); seaCtx.lineTo(sr.sx, sr.sy); seaCtx.stroke(); seaCtx.restore();
+      }
+      drawLeaderPotentialLine();
+      MARK_ORDER.forEach(id => {
+        const m = state.marks[id];
+        if (!m || !m.active) return;
+        if (state.appMode === 'start' && id !== 'Pin' && id !== 'RC') return;
+        const { sx, sy } = worldToScreen(m.x, m.y);
+        seaCtx.save();
+        seaCtx.fillStyle = m.color; seaCtx.strokeStyle = '#ffffff'; seaCtx.lineWidth = 2.2;
+        if (m.shape === 'square') { seaCtx.beginPath(); seaCtx.rect(sx - 6.5, sy - 6.5, 13, 13); seaCtx.fill(); seaCtx.stroke(); }
+        else { seaCtx.beginPath(); seaCtx.arc(sx, sy, 7, 0, Math.PI * 2); seaCtx.fill(); seaCtx.stroke(); }
+        seaCtx.font = '800 11px Inter, sans-serif'; seaCtx.textAlign = 'center'; seaCtx.textBaseline = 'bottom';
+        seaCtx.lineWidth = 3; seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.9)'; seaCtx.strokeText(m.label, sx, sy - 10);
+        seaCtx.fillStyle = '#f8fafc'; seaCtx.fillText(m.label, sx, sy - 10);
+        seaCtx.restore();
       });
     }
 
@@ -856,6 +1273,12 @@
         document.getElementById('fullscreen-btn').textContent = state.fullscreenMap ? '✕ 通常表示' : '⛶ 全画面';
         setTimeout(resizeCanvases, 30);
       });
+      document.getElementById('dark-map-btn').addEventListener('click', () => {
+        state.showDarkMap = !state.showDarkMap;
+        syncDarkMapUI();
+        renderMap();
+        showToast(state.showDarkMap ? 'ダーク地図を表示しました' : 'ダーク地図を非表示にしました');
+      });
 
       document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => {
         b.addEventListener('click', () => showToast('閲覧専用のため、海上モードはコーチ側で切り替えます'));
@@ -870,10 +1293,19 @@
       });
 
       document.getElementById('cd-sound-btn').addEventListener('click', () => {
-        state.soundOn = !state.soundOn;
-        const btn = document.getElementById('cd-sound-btn');
-        btn.textContent = state.soundOn ? '🔔 音ON' : '🔕 消音';
-        btn.classList.toggle('muted', !state.soundOn);
+        const order = ['mute', 'voice', 'beep'];
+        state.soundMode = order[(order.indexOf(state.soundMode) + 1) % order.length];
+        syncSoundButtonUI();
+        if (state.soundMode === 'voice') {
+          speakCountdownText('音声オン');
+          showToast('カウントダウン：🗣 音声モード（0秒はビープ）');
+        } else if (state.soundMode === 'beep') {
+          playBeep(740, 100, 0.09);
+          showToast('カウントダウン：🔔 ビープ音モード');
+        } else {
+          if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+          showToast('カウントダウン：🔕 消音');
+        }
       });
 
       document.getElementById('toggle-potential-line-chk').addEventListener('change', e => {
@@ -942,20 +1374,15 @@
       window.addEventListener('resize', resizeCanvases);
       window.addEventListener('storage', e => {
         if (e.key === REGISTRY_STORAGE_KEY) renderRegistrySummary();
-        if (e.key === SHARED_CONFIG_KEY) {
-          const prevMode = state.appMode;
-          loadSharedConfig();
-          syncModeButtonsUI();
-          if (prevMode !== state.appMode) fitCourseToView();
-          updateHeader();
-          renderMap();
-        }
+        if (e.key === SHARED_CONFIG_KEY) { loadSharedConfig(); syncModeButtonsUI(); updateHeader(); fitCourseToView(); renderMap(); }
       });
     }
 
     window.onload = function () {
       loadSharedConfig();
       syncModeButtonsUI();
+      syncSoundButtonUI();
+      syncDarkMapUI();
       setPanelOpen(window.innerWidth > 768);
       renderRegistrySummary();
       bindEvents();
