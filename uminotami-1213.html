@@ -151,7 +151,7 @@
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">
-              海面マップ（最大100倍ズーム）、ライブ解析、マーク5秒平均GPS設置、スタートタイマー（既定分＋フリー秒）、OCS点滅＆リコール解消判定を行います。
+              海面マップ（国土地理院ダーク地図・最大100倍ズーム）、ライブ解析、親機A/B/Cマーク5秒設置＆削除同期、スタートタイマー、OCS点滅＆リコール解消判定を行います。
             </p>
           </div>
 
@@ -277,7 +277,7 @@
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">
-              <strong>海面パネル＋ライブ解析のみ</strong>を表示する安全な公開トップページ（<code class="text-amber-300 font-bold">index.html</code>）です。マーク移動やタイマー等の設定変更をロックしており、手元での拡大ズームや表示艇チェック比較は自由に行えます。
+              <strong>海面パネル＋ライブ解析のみ</strong>を表示する安全な公開トップページ（<code class="text-amber-300 font-bold">index.html</code>）です。マーク設置やタイマー等の設定変更をロックしており、手元での拡大ズームや表示艇チェック比較は自由に行えます。
             </p>
           </div>
 
@@ -325,7 +325,7 @@
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">
-              保存したレース・スタート練習ログや10艇デモデータ（OCS未履行／ペナルティ履行）を再生します。記録モードに応じた自動ハイライトと左右シフト波形解析に対応。
+              保存したレース・スタート練習ログや10艇デモデータ（OCS未履行／ペナルティ履行）を再生します。記録時のロガー＆選手名固定表示と左右シフト波形解析に対応。
             </p>
           </div>
 
@@ -343,10 +343,10 @@
               <a
                 href="history.html?session=demo"
                 data-nav-link="history.html?session=demo"
-                data-nav-title="レースデモ①（OCS履行/継続）"
+                data-nav-title="レースデモ①（ペナルティ履行）"
                 class="py-2 px-2 rounded-lg bg-marine-input hover:bg-marine-panel border border-marine-border text-center text-[11px] font-bold text-slate-300 transition"
               >
-                デモ① 履行あり
+                デモ① 解消履行
               </a>
               <a
                 href="history.html?session=demo_penalty"
@@ -762,7 +762,7 @@
           return u.href;
         }
       } catch (e) {
-        // URL形式が不正な場合はそのまま返す
+        // URL解析失敗時はそのまま返す
       }
 
       return baseUrl;
@@ -773,8 +773,8 @@
       const fallback = document.getElementById('qr-fallback');
       if (!canvas || !fallback) return;
 
-      const text = (urlText || '').trim();
-      if (!text || typeof qrcode !== 'function') {
+      const trimmed = (urlText || '').trim();
+      if (!trimmed || typeof qrcode !== 'function') {
         canvas.classList.add('hidden');
         fallback.classList.remove('hidden');
         return;
@@ -782,19 +782,22 @@
 
       try {
         const qr = qrcode(0, 'M');
-        qr.addData(text);
+        qr.addData(trimmed);
         qr.make();
 
         const moduleCount = qr.getModuleCount();
         const quietZone = 3;
         const totalModules = moduleCount + quietZone * 2;
-        const size = 216;
-        canvas.width = size;
-        canvas.height = size;
-        canvas.style.width = '184px';
-        canvas.style.height = '184px';
+        const size = 200;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        canvas.style.width = `${size}px`;
+        canvas.style.height = `${size}px`;
 
         const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, size, size);
 
@@ -825,9 +828,9 @@
       const input = document.getElementById('viewer-url-input');
       if (!modal || !input) return;
 
-      const resolved = resolveViewerUrl();
-      input.value = resolved;
-      renderQrCode(resolved);
+      const viewerUrl = resolveViewerUrl();
+      input.value = viewerUrl;
+      renderQrCode(viewerUrl);
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -841,7 +844,7 @@
     }
 
     /* ============================================================
-       5. 現在時刻表示・イベントバインド・初期化
+       5. 時計更新 & イベントバインド
        ============================================================ */
     function updateClock() {
       const el = document.getElementById('clock-text');
@@ -853,26 +856,29 @@
     }
 
     function bindEvents() {
-      // 観戦QR共有モーダル開閉
       const headerShareBtn = document.getElementById('header-share-btn');
       const cardShareBtn = document.getElementById('card-share-viewer-btn');
       const closeModalBtn = document.getElementById('close-share-modal-btn');
       const shareModal = document.getElementById('share-modal');
+      const viewerUrlInput = document.getElementById('viewer-url-input');
+      const copyViewerUrlBtn = document.getElementById('copy-viewer-url-btn');
+      const nativeShareBtn = document.getElementById('native-share-btn');
+      const copyBackupBtn = document.getElementById('copy-backup-btn');
 
       if (headerShareBtn) headerShareBtn.addEventListener('click', openShareModal);
       if (cardShareBtn) cardShareBtn.addEventListener('click', openShareModal);
       if (closeModalBtn) closeModalBtn.addEventListener('click', closeShareModal);
+
       if (shareModal) {
         shareModal.addEventListener('click', (e) => {
           if (e.target === shareModal) closeShareModal();
         });
       }
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeShareModal();
       });
 
-      // 観戦URL編集時の自動保存＆QR再描画
-      const viewerUrlInput = document.getElementById('viewer-url-input');
       if (viewerUrlInput) {
         viewerUrlInput.addEventListener('input', (e) => {
           const val = e.target.value.trim();
@@ -880,71 +886,60 @@
             if (val) localStorage.setItem(PUBLIC_VIEWER_URL_KEY, val);
             else localStorage.removeItem(PUBLIC_VIEWER_URL_KEY);
           } catch (err) {
-            // 無視
+            // 保存制限環境では無視
           }
           renderQrCode(val);
         });
       }
 
-      // 観戦URLコピー
-      const copyUrlBtn = document.getElementById('copy-viewer-url-btn');
-      if (copyUrlBtn) {
-        copyUrlBtn.addEventListener('click', () => {
-          const val = (viewerUrlInput ? viewerUrlInput.value : resolveViewerUrl()).trim();
-          if (!val) {
-            showToast('共有する観戦URLを入力してください');
-            return;
-          }
-          copyTextToClipboard(val, '陸上観戦URLをコピーしました！');
+      if (copyViewerUrlBtn) {
+        copyViewerUrlBtn.addEventListener('click', () => {
+          const url = viewerUrlInput ? viewerUrlInput.value.trim() : resolveViewerUrl();
+          copyTextToClipboard(url, '陸上観戦URLをクリップボードにコピーしました！');
         });
       }
 
-      // iOS / モバイル ネイティブ共有（非対応環境はクリップボードコピーへフォールバック）
-      const nativeShareBtn = document.getElementById('native-share-btn');
       if (nativeShareBtn) {
         nativeShareBtn.addEventListener('click', async () => {
-          const val = (viewerUrlInput ? viewerUrlInput.value : resolveViewerUrl()).trim();
-          if (!val) {
-            showToast('共有する観戦URLを入力してください');
-            return;
-          }
+          const url = viewerUrlInput ? viewerUrlInput.value.trim() : resolveViewerUrl();
           if (navigator.share) {
             try {
               await navigator.share({
                 title: 'Dinghy Coach GPS - 陸上LIVEビューア',
-                text: '陸上観戦用（閲覧専用）のLIVEビューアURLです',
-                url: val
+                text: '海面パネル＆ライブ解析（閲覧専用）の観戦リンクです',
+                url
               });
               return;
             } catch (err) {
-              // キャンセル時などはフォールバック不要
               if (err && err.name === 'AbortError') return;
             }
           }
-          copyTextToClipboard(val, '共有用URLをコピーしました（LINE等へ貼り付けてください）');
+          copyTextToClipboard(url, '観戦URLをコピーしました（LINE等に貼り付けて共有してください）');
         });
       }
 
-      // 共通登録JSONのバックアップコピー
-      const copyBackupBtn = document.getElementById('copy-backup-btn');
       if (copyBackupBtn) {
         copyBackupBtn.addEventListener('click', () => {
           const reg = loadOrInitRegistry();
-          copyTextToClipboard(JSON.stringify(reg, null, 2), 'ロガー登録・選手名簿JSONをコピーしました！');
+          copyTextToClipboard(
+            JSON.stringify(reg, null, 2),
+            'ロガー割当＆選手名簿JSONをコピーしました'
+          );
         });
       }
 
-      // プレビュー環境でのリンク遷移ガイド
-      document.querySelectorAll('[data-nav-link]').forEach((a) => {
-        a.addEventListener('click', (e) => {
+      // プレビュー環境では相対リンク遷移で画面が真っ白にならないようトースト案内を表示
+      document.querySelectorAll('[data-nav-link]').forEach((link) => {
+        link.addEventListener('click', (e) => {
           if (isSandboxedPreviewEnvironment()) {
             e.preventDefault();
-            showToast(`GitHub Pages上では「${a.dataset.navTitle || a.dataset.navLink}」へ遷移します`);
+            const title = link.dataset.navTitle || link.getAttribute('href');
+            showToast(`GitHub Pages上では「${title}」へ遷移します`);
           }
         });
       });
 
-      // 別タブ（loggers.html / coach.html）での設定変更を即座に反映
+      // 別タブでロガー登録や設定が変更されたらリアルタイム反映
       window.addEventListener('storage', (e) => {
         if (e.key === REGISTRY_STORAGE_KEY || e.key === SHARED_CONFIG_KEY) {
           renderDashboardSummary();
@@ -954,13 +949,13 @@
 
     window.onload = function () {
       try {
-        updateClock();
-        setInterval(updateClock, 10000);
         renderDashboardSummary();
+        updateClock();
+        setInterval(updateClock, 15000);
         bindEvents();
       } catch (err) {
         console.error('uminotami-1213.html init error:', err);
-        showToast('初期化中にエラーが発生しました。ページを再読み込みしてください。');
+        showToast('初期化中にエラーが発生しました。再読み込みしてください。');
       }
     };
   </script>
