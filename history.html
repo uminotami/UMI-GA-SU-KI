@@ -936,7 +936,7 @@
           <button id="fullscreen-btn" class="fullscreen-btn" type="button">⛶ 全画面</button>
           <button id="dark-map-btn" class="map-toggle-btn active" type="button">🗺 ダーク地図 ON</button>
         </div>
-        <div id="map-attrib" class="map-attrib show">© OpenStreetMap © CARTO</div>
+        <div id="map-attrib" class="map-attrib show">出典：国土地理院（地理院タイル）</div>
 
         <div class="map-overlay-br">
           <div class="zoom-row">
@@ -1151,7 +1151,7 @@
       camY: 195,
       zoom: 1.0,
       basePixelsPerMeter: 1.2,
-      minZoom: 0.45,
+      minZoom: 0.01,
       maxZoom: 100,
       marks: JSON.parse(JSON.stringify(DEFAULT_MARKS)),
       sessions: [],
@@ -1166,8 +1166,8 @@
     let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1;
     let audioCtx = null, toastTimer = null;
 
-    // ダーク地図タイルキャッシュ（CARTO Dark Matter・高解像度@2x対応）
-    const DARK_TILE_URL = 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png';
+    // ダーク地図タイルキャッシュ（国土地理院 淡色地図タイル・APIキー不要）
+    const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
     const tileCache = new Map();
     const MAX_TILE_CACHE = 160;
 
@@ -1221,7 +1221,6 @@
         tileCache.delete(oldestKey);
       }
       const entry = { img: new Image(), status: 'loading' };
-      entry.img.crossOrigin = 'anonymous';
       entry.img.onload = () => {
         entry.status = 'loaded';
         if (state.showDarkMap) renderMap();
@@ -1266,7 +1265,13 @@
       tMaxY = Math.min(maxTile, Math.floor(Math.max(a.y, b.y)));
 
       seaCtx.save();
-      seaCtx.globalAlpha = 0.88;
+      const supportsFilter = typeof seaCtx.filter === 'string';
+      if (supportsFilter) {
+        seaCtx.filter = 'invert(92%) hue-rotate(195deg) saturate(135%) brightness(82%) contrast(108%)';
+        seaCtx.globalAlpha = 0.88;
+      } else {
+        seaCtx.globalAlpha = 0.32;
+      }
       for (let tx = tMinX; tx <= tMaxX; tx++) {
         for (let ty = tMinY; ty <= tMaxY; ty++) {
           const entry = getDarkMapTile(z, tx, ty);
@@ -1280,8 +1285,9 @@
           seaCtx.drawImage(entry.img, sNW.sx, sNW.sy, (sSE.sx - sNW.sx) + 0.6, (sSE.sy - sNW.sy) + 0.6);
         }
       }
+      if (supportsFilter) seaCtx.filter = 'none';
       seaCtx.globalAlpha = 1;
-      seaCtx.fillStyle = 'rgba(7, 20, 38, 0.22)';
+      seaCtx.fillStyle = 'rgba(7, 20, 38, 0.28)';
       seaCtx.fillRect(0, 0, seaW, seaH);
       seaCtx.restore();
     }
@@ -2521,15 +2527,21 @@
 
     function updateZoomUI() {
       const zl = document.getElementById('zoom-label');
-      if (zl) zl.textContent = state.zoom >= 10 ? `${state.zoom.toFixed(0)}x` : `${state.zoom.toFixed(1)}x`;
+      if (zl) {
+        zl.textContent = state.zoom >= 10
+          ? `${state.zoom.toFixed(0)}x`
+          : (state.zoom >= 1 ? `${state.zoom.toFixed(1)}x` : `${state.zoom.toFixed(2)}x`);
+      }
       const ppm = state.basePixelsPerMeter * state.zoom;
-      const choices = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2];
+      const choices = [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2];
       let chosen = choices[choices.length - 1];
       for (const c of choices) {
         if (c * ppm >= 36 && c * ppm <= 140) { chosen = c; break; }
         if (c * ppm > 140) chosen = c;
       }
-      document.getElementById('scale-text').textContent = chosen < 1 ? `${Math.round(chosen * 100)}cm` : `${chosen}m`;
+      document.getElementById('scale-text').textContent = chosen >= 1000
+        ? `${chosen / 1000}km`
+        : (chosen < 1 ? `${Math.round(chosen * 100)}cm` : `${chosen}m`);
       document.getElementById('scale-bar-line').style.width = `${Math.max(18, Math.min(150, chosen * ppm))}px`;
     }
 
@@ -2582,13 +2594,20 @@
       const ppm = state.basePixelsPerMeter * state.zoom;
 
       // 距離グリッド
-      let step = 50;
+      let step = 10000;
       if (ppm >= 90) step = 0.5;
       else if (ppm >= 40) step = 1;
       else if (ppm >= 18) step = 2;
       else if (ppm >= 8) step = 5;
       else if (ppm >= 4) step = 10;
       else if (ppm >= 1.8) step = 20;
+      else if (ppm >= 0.7) step = 50;
+      else if (ppm >= 0.35) step = 100;
+      else if (ppm >= 0.16) step = 200;
+      else if (ppm >= 0.07) step = 500;
+      else if (ppm >= 0.035) step = 1000;
+      else if (ppm >= 0.016) step = 2000;
+      else if (ppm >= 0.007) step = 5000;
       const tl = screenToWorld(0, 0), br = screenToWorld(seaW, seaH);
       seaCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
       seaCtx.lineWidth = 1;
@@ -3152,8 +3171,8 @@
         renderMap();
       });
 
-      document.getElementById('zoom-in-btn').addEventListener('click', () => { state.zoom = Math.min(state.maxZoom, state.zoom * 1.35); updateZoomUI(); renderMap(); });
-      document.getElementById('zoom-out-btn').addEventListener('click', () => { state.zoom = Math.max(state.minZoom, state.zoom / 1.35); updateZoomUI(); renderMap(); });
+      document.getElementById('zoom-in-btn').addEventListener('click', () => { state.zoom = Math.min(state.maxZoom, state.zoom * 1.45); updateZoomUI(); renderMap(); });
+      document.getElementById('zoom-out-btn').addEventListener('click', () => { state.zoom = Math.max(state.minZoom, state.zoom / 1.45); updateZoomUI(); renderMap(); });
       document.getElementById('zoom-fit-btn').addEventListener('click', () => { fitCourseToView(); renderMap(); });
 
       document.getElementById('play-pause-btn').addEventListener('click', () => {
