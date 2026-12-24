@@ -794,6 +794,8 @@
     };
 
     const state = {
+      cloudDbUrl: '',
+      cloudConnected: false,
       appMode: 'run',
       colorMode: 'axis',
       baseWindDir: 0,
@@ -807,6 +809,8 @@
       soundMode: 'mute', // 'mute' | 'voice' | 'beep'（デフォルトは消音）
       cdRunning: false,
       cdRemainingSec: 0,
+      cdEndEpochMs: null,
+      cdLastWholeSec: null,
       camX: -18,
       camY: 195,
       zoom: 1.0,
@@ -815,6 +819,9 @@
       maxZoom: 100,
       marks: JSON.parse(JSON.stringify(DEFAULT_MARKS)),
       liveBoats: [],
+      liveTrails: {},
+      rosterMap: {},
+      focusedBoatId: null,
       visibleBoatIds: new Set()
     };
 
@@ -822,14 +829,7 @@
     const seaCtx = seaCanvas.getContext('2d');
     const shiftCanvas = document.getElementById('shift-canvas');
     const shiftCtx = shiftCanvas.getContext('2d');
-    let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1, toastTimer = null, audioCtx = null;
-
-    // ダーク地図タイルキャッシュ（国土地理院 淡色地図タイル・APIキー不要）
-    const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
-    const tileCache = new Map();
-    const MAX_TILE_CACHE = 160;
-
-    function playBeep(freq = 880, durMs = 140, gainLevel = 0.12) {
+    let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1, toastTimer = null, audioCtx = null, viewerPollTimer = null;
       if (state.soundMode === 'mute') return;
       try {
         if (!audioCtx) {
@@ -1018,16 +1018,213 @@
     function loadSharedConfig() {
       try {
         const raw = localStorage.getItem(SHARED_CONFIG_KEY);
-        if (!raw) return;
-        const c = JSON.parse(raw);
-        if (['run', 'start', 'race'].includes(c.appMode)) state.appMode = c.appMode;
-        if (Number.isFinite(c.baseWindDir)) state.baseWindDir = c.baseWindDir;
-        if (Number.isFinite(c.baseTackAngle)) state.baseTackAngle = c.baseTackAngle;
-        const total = ((c.startTimerBaseMin || 3) * 60 + (c.startTimerFreeSec || 10));
-        const mmss = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-        const hudT = document.getElementById('hud-cd-time');
-        if (hudT) hudT.textContent = mmss;
+        if (raw) {
+          const c = JSON.parse(raw);
+          if (typeof c.cloudDbUrl === 'string' && c.cloudDbUrl.trim()) {
+            state.cloudDbUrl = c.cloudDbUrl.trim().replace(/\/+$/, '');
+          }
+          if (['run', 'start', 'race'].includes(c.appMode)) state.appMode = c.appMode;
+          if (Number.isFinite(c.baseWindDir)) state.baseWindDir = c.baseWindDir;
+          if (Number.isFinite(c.baseTackAngle)) state.baseTackAngle = c.baseTackAngle;
+          const total = ((c.startTimerBaseMin || 3) * 60 + (c.startTimerFreeSec || 10));
+          state.cdRemainingSec = total;
+          const mmss = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+          const hudT = document.getElementById('hud-cd-time');
+          if (hudT) hudT.textContent = mmss;
+        }
       } catch (e) {}
+
+      // 観戦QRコードのURLパラメータ (?db=https://...) を最優先で読み込み
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const dbParam = (params.get('db') || '').trim().replace(/\/+$/, '');
+        if (dbParam.startsWith('https://')) {
+          state.cloudDbUrl = dbParam;
+        }
+      } catch (e) {}
+    }
+
+    function formatMMSS(sec) {
+      if (sec > 0) {
+        const rem = Math.ceil(sec);
+        return `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+      }
+      const elap = Math.floor(Math.abs(sec));
+      return `${elap > 0 ? '+' : ''}${String(Math.floor(elap / 60)).padStart(2, '0')}:${String(elap % 60).padStart(2, '0')}`;
+    }
+
+    function renderViewerBoatCards() {
+      const list = document.getElementById('boat-cards-list');
+      const allChk = document.getElementById('toggle-all-boats-chk');
+      const cntEl = document.getElementById('visible-boats-count');
+      if (!list) return;
+
+      if (!state.liveBoats.length) {
+        if (allChk) { allChk.disabled = true; allChk.checked = false; }
+        if (cntEl) cntEl.textContent = '0 / 0艇';
+        return;
+      }
+
+      if (allChk) allChk.disabled = false;
+      const wRad = state.baseWindDir * Math.PI / 180;
+      const ux = Math.sin(wRad), uy = Math.cos(wRad);
+      const ranked = state.liveBoats
+        .map(b => ({ b, score: b.x * ux + b.y * uy }))
+        .sort((a, b) => b.score - a.score);
+
+      list.innerHTML = '';
+      ranked.forEach((entry, idx) => {
+        const b = entry.b;
+        const vis = state.visibleBoatIds.has(b.id);
+        const card = document.createElement('div');
+        card.className = 'boat-card' + (state.focusedBoatId === b.id ? ' focused' : '') + (vis ? '' : ' hidden-boat');
+        card.innerHTML = `
+          <div class="boat-card-top">
+            <div class="boat-id-row">
+              <input class="boat-chk" type="checkbox" ${vis ? 'checked' : ''} aria-label="${b.sail} 表示切替" />
+              <span class="boat-rank">#${idx + 1}</span>
+              <span class="boat-dot" style="background:${b.color};"></span>
+              <span class="boat-sail">${b.sail}</span>
+              <span class="boat-skipper">${b.skipper || ''}</span>
+            </div>
+            <span class="boat-badge ok">LIVE</span>
+          </div>
+          <div class="boat-metrics">
+            <div><div class="m-label">SOG</div><div class="m-val">${Number(b.sog || 0).toFixed(2)}kt</div></div>
+            <div><div class="m-label">COG</div><div class="m-val">${String(Math.round(Number(b.cog || 0))).padStart(3, '0')}°</div></div>
+            <div><div class="m-label">FIX</div><div class="m-val">${b.fix >= 3 ? '3D' : '2D'}</div></div>
+            <div><div class="m-label">更新</div><div class="m-val">${Number(b.age || 0)}s</div></div>
+          </div>`;
+
+        const chk = card.querySelector('.boat-chk');
+        chk.addEventListener('click', e => e.stopPropagation());
+        chk.addEventListener('change', e => {
+          if (e.target.checked) state.visibleBoatIds.add(b.id);
+          else state.visibleBoatIds.delete(b.id);
+          renderViewerBoatCards();
+          renderMap();
+        });
+        card.addEventListener('click', () => {
+          state.focusedBoatId = state.focusedBoatId === b.id ? null : b.id;
+          renderViewerBoatCards();
+          renderMap();
+        });
+        list.appendChild(card);
+      });
+
+      const visCnt = state.liveBoats.filter(b => state.visibleBoatIds.has(b.id)).length;
+      if (allChk) {
+        allChk.checked = visCnt === state.liveBoats.length;
+        allChk.indeterminate = visCnt > 0 && visCnt < state.liveBoats.length;
+      }
+      if (cntEl) cntEl.textContent = `${visCnt} / ${state.liveBoats.length}艇`;
+    }
+
+    async function pollCloudLiveOnce() {
+      if (!state.cloudDbUrl) return;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 2200);
+        const res = await fetch(`${state.cloudDbUrl}/.json`, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = (await res.json()) || {};
+
+        state.cloudConnected = true;
+        const pill = document.querySelector('.status-pill');
+
+        // 1. 海上コーチからのメタ情報（モード・風軸・タイマー・ロガー名簿）を同期
+        if (data.meta && typeof data.meta === 'object') {
+          const m = data.meta;
+          if (['run', 'start', 'race'].includes(m.appMode)) state.appMode = m.appMode;
+          if (Number.isFinite(m.baseWindDir)) state.baseWindDir = m.baseWindDir;
+          if (Number.isFinite(m.baseTackAngle)) state.baseTackAngle = m.baseTackAngle;
+          state.cdRunning = Boolean(m.cdRunning);
+          state.cdEndEpochMs = Number.isFinite(m.cdEndEpochMs) ? m.cdEndEpochMs : null;
+          if (!state.cdRunning && Number.isFinite(m.cdRemainingSec)) {
+            state.cdRemainingSec = m.cdRemainingSec;
+          }
+          if (Array.isArray(m.roster)) {
+            state.rosterMap = {};
+            m.roster.forEach(r => {
+              if (r && r.loggerShort) state.rosterMap[r.loggerShort] = r;
+              if (r && r.loggerId) state.rosterMap[r.loggerId] = r;
+            });
+          }
+          syncModeButtonsUI();
+          updateHeader();
+        }
+
+        // 2. マーク座標（設置・削除）を同期
+        if (data.marks && typeof data.marks === 'object') {
+          Object.values(data.marks).forEach(mk => {
+            if (!mk || !mk.id || !state.marks[mk.id]) return;
+            if (mk.deleted) {
+              state.marks[mk.id].active = false;
+            } else if (Number.isFinite(Number(mk.lat)) && Number.isFinite(Number(mk.lon))) {
+              const loc = latLonToLocal(Number(mk.lat), Number(mk.lon));
+              state.marks[mk.id].x = loc.x;
+              state.marks[mk.id].y = loc.y;
+              state.marks[mk.id].active = true;
+            }
+          });
+        }
+
+        // 3. OP艇データと航跡を更新
+        const nowMs = Date.now();
+        const rawBoats = data.boats && typeof data.boats === 'object' ? Object.values(data.boats) : [];
+        const prevIds = new Set(state.liveBoats.map(b => b.id));
+        state.liveBoats = rawBoats
+          .filter(b => b && b.id && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lon)))
+          .map(b => {
+            const r = state.rosterMap[b.id];
+            const loc = latLonToLocal(Number(b.lat), Number(b.lon));
+            if (!prevIds.has(b.id)) state.visibleBoatIds.add(b.id);
+            if (!state.liveTrails[b.id]) state.liveTrails[b.id] = [];
+            const tr = state.liveTrails[b.id];
+            const lp = tr[tr.length - 1];
+            if (!lp || Math.hypot(loc.x - lp.x, loc.y - lp.y) >= 0.3 || (nowMs - lp.t) >= 2000) {
+              tr.push({ x: loc.x, y: loc.y, t: nowMs });
+              if (tr.length > 600) tr.shift();
+            }
+            return {
+              ...b,
+              x: loc.x,
+              y: loc.y,
+              sail: (r && r.sail) ? r.sail : b.id,
+              skipper: (r && r.skipper) ? r.skipper : '',
+              color: (r && r.color) ? r.color : '#38bdf8'
+            };
+          });
+
+        if (pill) {
+          pill.textContent = state.liveBoats.length
+            ? `● 陸上観戦・LIVE受信中 (${state.liveBoats.length}艇)`
+            : '● 陸上観戦・海上待機中';
+        }
+        renderViewerBoatCards();
+        renderMap();
+        renderShiftGraph();
+      } catch (e) {
+        state.cloudConnected = false;
+      }
+    }
+
+    function tickViewerTimer() {
+      if (state.cdRunning && state.cdEndEpochMs) {
+        state.cdRemainingSec = (state.cdEndEpochMs - Date.now()) / 1000;
+        const whole = Math.ceil(state.cdRemainingSec);
+        if (state.cdLastWholeSec !== null && whole !== state.cdLastWholeSec) {
+          triggerCountdownCue(whole);
+        }
+        state.cdLastWholeSec = whole;
+      }
+      const hudT = document.getElementById('hud-cd-time');
+      if (hudT && state.appMode !== 'run') {
+        hudT.textContent = formatMMSS(state.cdRemainingSec);
+        hudT.className = 'cd-time' + (state.cdRunning ? (state.cdRemainingSec <= 0 ? ' post' : (state.cdRemainingSec <= 10 ? ' crit' : (state.cdRemainingSec <= 60 ? ' warn' : ''))) : '');
+      }
+      requestAnimationFrame(tickViewerTimer);
     }
 
     function syncModeButtonsUI() {
@@ -1236,6 +1433,60 @@
         seaCtx.beginPath(); seaCtx.moveTo(sp.sx, sp.sy); seaCtx.lineTo(sr.sx, sr.sy); seaCtx.stroke(); seaCtx.restore();
       }
       drawLeaderPotentialLine();
+
+      // LIVE受信中のOP艇の航跡＆船体描画
+      state.liveBoats.forEach(b => {
+        if (!state.visibleBoatIds.has(b.id)) return;
+        const tr = state.liveTrails[b.id];
+        if (tr && tr.length > 1) {
+          seaCtx.save();
+          seaCtx.strokeStyle = b.color || '#38bdf8';
+          seaCtx.lineWidth = state.focusedBoatId === b.id ? 3.2 : 2.1;
+          seaCtx.globalAlpha = (state.focusedBoatId && state.focusedBoatId !== b.id) ? 0.25 : 0.82;
+          seaCtx.beginPath();
+          tr.forEach((pt, idx) => {
+            const sp = worldToScreen(pt.x, pt.y);
+            if (idx === 0) seaCtx.moveTo(sp.sx, sp.sy);
+            else seaCtx.lineTo(sp.sx, sp.sy);
+          });
+          seaCtx.stroke();
+          seaCtx.restore();
+        }
+      });
+
+      state.liveBoats.forEach(b => {
+        if (!state.visibleBoatIds.has(b.id)) return;
+        const { sx, sy } = worldToScreen(b.x, b.y);
+        const isFoc = state.focusedBoatId === b.id;
+        seaCtx.save();
+        seaCtx.globalAlpha = (state.focusedBoatId && !isFoc) ? 0.35 : 1.0;
+        seaCtx.save();
+        seaCtx.translate(sx, sy);
+        seaCtx.rotate(Number(b.cog || 0) * Math.PI / 180);
+        seaCtx.fillStyle = b.color || '#38bdf8';
+        seaCtx.strokeStyle = '#06111f';
+        seaCtx.lineWidth = 1.6;
+        seaCtx.beginPath();
+        seaCtx.moveTo(0, -10.5);
+        seaCtx.quadraticCurveTo(5.2, -2, 4.2, 8.5);
+        seaCtx.lineTo(-4.2, 8.5);
+        seaCtx.quadraticCurveTo(-5.2, -2, 0, -10.5);
+        seaCtx.closePath();
+        seaCtx.fill();
+        seaCtx.stroke();
+        seaCtx.restore();
+
+        seaCtx.font = isFoc ? '900 11.5px Inter, sans-serif' : '800 10.5px Inter, sans-serif';
+        seaCtx.textAlign = 'left';
+        seaCtx.textBaseline = 'middle';
+        seaCtx.lineWidth = 3;
+        seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.92)';
+        seaCtx.strokeText(b.sail, sx + 12, sy);
+        seaCtx.fillStyle = '#ffffff';
+        seaCtx.fillText(b.sail, sx + 12, sy);
+        seaCtx.restore();
+      });
+
       MARK_ORDER.forEach(id => {
         const m = state.marks[id];
         if (!m || !m.active) return;
@@ -1338,16 +1589,11 @@
         renderMap();
       });
 
-      document.getElementById('zoom-in-btn').addEventListener('click', () => { state.zoom = Math.min(state.maxZoom, state.zoom * 1.45); updateZoomUI(); renderMap(); });
-      document.getElementById('zoom-out-btn').addEventListener('click', () => { state.zoom = Math.max(state.minZoom, state.zoom / 1.45); updateZoomUI(); renderMap(); });
-      document.getElementById('zoom-fit-btn').addEventListener('click', () => { fitCourseToView(); renderMap(); });
-
-      // パン・ピンチズーム（最大100倍・マークドラッグ無効）
-      let dragPan = false, lx = 0, ly = 0, pinchDist = null, pinchZoom = 1, pinchAnchor = null;
-      seaCanvas.addEventListener('mousedown', e => {
-        const r = seaCanvas.getBoundingClientRect();
-        dragPan = true; seaCanvas.classList.add('dragging');
-        lx = e.clientX - r.left; ly = e.clientY - r.top;
+      document.getElementById('toggle-all-boats-chk').addEventListener('change', e => {
+        if (e.target.checked) state.visibleBoatIds = new Set(state.liveBoats.map(b => b.id));
+        else state.visibleBoatIds.clear();
+        renderViewerBoatCards();
+        renderMap();
       });
       window.addEventListener('mousemove', e => {
         if (!dragPan) return;
@@ -1416,6 +1662,11 @@
       updateHeader();
       renderMap();
       renderShiftGraph();
+      if (state.cloudDbUrl) {
+        pollCloudLiveOnce();
+        viewerPollTimer = setInterval(pollCloudLiveOnce, 1200);
+      }
+      requestAnimationFrame(tickViewerTimer);
     };
   </script>
 </body>
