@@ -243,31 +243,32 @@
     .cd-hud {
       display: none;
       flex-direction: column;
-      gap: 5px;
-      padding: 7px 10px;
-      background: rgba(9, 23, 43, 0.92);
+      gap: 6px;
+      padding: 8px 10px;
+      background: rgba(9, 23, 43, 0.94);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border-light);
       border-radius: 12px;
       pointer-events: auto;
       width: fit-content;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     .cd-hud.show { display: flex; }
     .cd-top { display: flex; align-items: center; gap: 8px; }
     .cd-time {
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: var(--accent);
-      min-width: 68px;
+      min-width: 72px;
     }
     .cd-time.warn { color: var(--yellow); }
     .cd-time.crit { color: var(--red); animation: pulse 0.7s infinite; }
     .cd-time.post { color: var(--green); }
-    .cd-status { font-size: 9.5px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
-    .cd-actions { display: flex; align-items: center; gap: 4px; }
+    .cd-status { font-size: 10px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
+    .cd-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .cd-btn {
-      padding: 4px 8px;
+      padding: 5px 9px;
       border-radius: 7px;
       border: 1px solid var(--border-light);
       background: rgba(16, 36, 64, 0.95);
@@ -275,8 +276,23 @@
       font-size: 10.5px;
       font-weight: 800;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .cd-btn.primary { border-color: var(--accent); background: rgba(56, 189, 248, 0.22); color: var(--accent); }
+    .cd-btn.primary {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.22);
+      color: var(--green);
+    }
+    .cd-btn.running {
+      border-color: var(--yellow);
+      background: rgba(250, 204, 21, 0.2);
+      color: var(--yellow);
+    }
+    .cd-btn.danger {
+      border-color: rgba(248, 113, 113, 0.75);
+      background: rgba(248, 113, 113, 0.18);
+      color: #fca5a5;
+    }
     .cd-btn.voice-on { border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.2); color: var(--accent); }
     .cd-btn.sound-on { border-color: rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.16); color: var(--green); }
 
@@ -303,6 +319,7 @@
       margin-bottom: 4px;
     }
     .legend-bar.sog { background: linear-gradient(90deg, #60a5fa 0%, #34d399 50%, #f87171 100%); }
+    .legend-bar.boat { background: linear-gradient(90deg, #38bdf8 0%, #34d399 33%, #facc15 66%, #f472b6 100%); }
     .legend-labels { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; }
 
     .compass-badge {
@@ -434,7 +451,7 @@
 
     /* ==================== 右サイドパネル ==================== */
     .side-panel {
-      width: 342px;
+      width: 348px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -490,16 +507,68 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
+      gap: 6px;
+      padding: 7px 9px;
       border-radius: 10px;
       background: var(--bg-card);
       border: 1px solid var(--border-light);
+      flex-wrap: wrap;
     }
     .live-mode-title { font-size: 11px; font-weight: 800; color: var(--text-sub); }
-    .live-mode-group { display: inline-flex; gap: 4px; padding: 2px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border); }
-    .live-mode-btn { padding: 5px 11px; border-radius: 6px; border: none; background: transparent; color: var(--text-sub); font-size: 11px; font-weight: 800; cursor: pointer; }
+    .live-mode-group { display: inline-flex; align-items: center; gap: 3px; padding: 2px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border); }
+    .live-mode-btn { padding: 5px 9px; border-radius: 6px; border: none; background: transparent; color: var(--text-sub); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .live-mode-btn.active { background: var(--accent); color: #051629; }
+    .live-mode-btn.end-btn {
+      color: #fca5a5;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+    .live-mode-btn.end-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* ライブタブ内スタートタイマーカード */
+    .live-cd-card {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(16, 36, 64, 0.98) 0%, rgba(11, 27, 49, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+    }
+    .live-cd-card.show { display: flex; }
+    .live-cd-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .live-cd-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .live-cd-val.warn { color: var(--yellow); }
+    .live-cd-val.crit { color: var(--red); }
+    .live-cd-val.post { color: var(--green); }
+    .live-cd-btn-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      gap: 5px;
+    }
+    .live-cd-btn-row .cd-btn {
+      padding: 7px 6px;
+      font-size: 11px;
+      text-align: center;
+    }
 
     .shift-summary-box {
       display: grid;
@@ -527,8 +596,29 @@
     .boat-chk { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; margin: 0; }
     .filter-count { font-size: 11px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 
+    .live-boats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .live-boat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 11px;
+    }
+    .live-boat-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .boat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .live-boat-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .live-boat-metrics { font-size: 10.5px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
     .live-empty-box {
-      padding: 20px 14px;
+      padding: 18px 13px;
       border-radius: 12px;
       background: var(--bg-input);
       border: 1px dashed var(--border-light);
@@ -538,7 +628,8 @@
       align-items: center;
       gap: 9px;
     }
-    .live-status-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.16); }
+    .live-status-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.16); }
+    .live-status-dot.connected { background: var(--green); box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.16); }
     .live-empty-title { font-size: 13px; font-weight: 800; }
     .live-empty-desc { font-size: 11px; color: var(--text-sub); line-height: 1.55; }
 
@@ -599,19 +690,24 @@
 
     .panel-cd-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 7px 9px;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px 9px;
       border-radius: 9px;
       background: var(--bg-input);
       border: 1px solid var(--border);
     }
-    .panel-cd-val { font-size: 16px; font-weight: 900; color: var(--yellow); font-variant-numeric: tabular-nums; }
+    .panel-cd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .panel-cd-val { font-size: 18px; font-weight: 900; color: var(--yellow); font-variant-numeric: tabular-nums; }
     .panel-cd-val.crit { color: var(--red); }
     .panel-cd-val.post { color: var(--green); }
 
-    /* ==================== シンプル化したマーク設置カード ==================== */
+    /* ==================== マーク設置カード ==================== */
     .marks-top-bar {
       display: flex;
       align-items: center;
@@ -685,7 +781,6 @@
     }
     .mark-swatch { width: 11px; height: 11px; border: 1.5px solid #fff; flex-shrink: 0; }
 
-    /* マーク横の 親機-A / 親機-B / 親機-C 選択ボタン */
     .mark-parent-group {
       display: inline-flex;
       align-items: center;
@@ -771,9 +866,7 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .mark-ok-badge.empty {
-      display: none;
-    }
+    .mark-ok-badge.empty { display: none; }
 
     .mark-progress-track {
       display: none;
@@ -832,12 +925,17 @@
       gap: 6px;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      color: var(--green);
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--yellow);
       font-size: 11px;
       font-weight: 800;
       white-space: nowrap;
+    }
+    .status-pill.live {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--green);
     }
     #shift-canvas {
       flex: 1;
@@ -874,7 +972,7 @@
       .side-panel {
         position: absolute;
         right: 0; top: 0; bottom: 0;
-        width: min(334px, 92vw);
+        width: min(338px, 92vw);
         box-shadow: -12px 0 32px rgba(0, 0, 0, 0.55);
       }
       .legend-card { width: 194px; padding: 6px 8px; }
@@ -920,12 +1018,13 @@
           <div id="cd-hud" class="cd-hud">
             <div class="cd-top">
               <div id="hud-cd-time" class="cd-time">03:10</div>
-              <div id="hud-cd-status" class="cd-status">待機（既定3分+10秒）</div>
+              <div id="hud-cd-status" class="cd-status">待機中（3分+10秒）</div>
             </div>
             <div class="cd-actions">
-              <button id="hud-cd-toggle" class="cd-btn primary" type="button">開始</button>
+              <button id="hud-cd-toggle" class="cd-btn primary" type="button">▶ スタート</button>
               <button id="hud-cd-reset" class="cd-btn" type="button">↺ リセット</button>
               <button id="hud-cd-sound" class="cd-btn" type="button">🔕 消音</button>
+              <button id="hud-mode-end" class="cd-btn danger" type="button">■ 終了</button>
             </div>
           </div>
 
@@ -982,10 +1081,34 @@
         <!-- ==================== タブ1：ライブ解析 ==================== -->
         <div id="tab-live" class="tab-body active">
           <div class="live-mode-bar">
-            <span class="live-mode-title">モード切替 <span id="live-mode-sub" style="color:var(--accent); font-size:10px;">(走り・標準)</span></span>
+            <span class="live-mode-title">モード <span id="live-mode-sub" style="color:var(--accent); font-size:10px;">(走り・標準)</span></span>
             <div class="live-mode-group" id="live-mode-group">
               <button class="live-mode-btn" data-livemode="start" type="button">スタート</button>
               <button class="live-mode-btn" data-livemode="race" type="button">レース</button>
+              <button id="live-mode-end-btn" class="live-mode-btn end-btn" type="button" disabled>■ 終了</button>
+            </div>
+          </div>
+
+          <!-- スタート / レースモード時のタイマー操作カード -->
+          <div id="live-cd-card" class="live-cd-card">
+            <div class="cfg-head">
+              <span class="cfg-title">⏱ スタートタイマー</span>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span id="live-cd-badge" class="cfg-badge">スタートモード</span>
+                <button id="live-cd-goto-settings" class="chip-btn" type="button" style="padding:2px 7px; font-size:10px;">秒数変更</button>
+              </div>
+            </div>
+            <div class="live-cd-main">
+              <div>
+                <div id="live-cd-val" class="live-cd-val">03:10</div>
+                <div id="live-cd-status" class="cd-status">待機中（3分+10秒）</div>
+              </div>
+              <button id="live-cd-sound" class="cd-btn" type="button">🔕 消音</button>
+            </div>
+            <div class="live-cd-btn-row">
+              <button id="live-cd-toggle" class="cd-btn primary" type="button">▶ スタート</button>
+              <button id="live-cd-reset" class="cd-btn" type="button">↺ リセット</button>
+              <button id="live-cd-end" class="cd-btn danger" type="button">■ 終了</button>
             </div>
           </div>
 
@@ -1015,13 +1138,13 @@
 
           <div class="shift-summary-box">
             <div><div class="ss-label">基準風軸</div><div id="sum-base-wind" class="ss-val">000°</div></div>
-            <div><div class="ss-label">左海面シフト</div><div class="ss-val" style="color:var(--text-sub);">--</div></div>
-            <div><div class="ss-label">右海面シフト</div><div class="ss-val" style="color:var(--text-sub);">--</div></div>
+            <div><div class="ss-label">左海面シフト</div><div id="sum-left-shift" class="ss-val" style="color:var(--text-sub);">--</div></div>
+            <div><div class="ss-label">右海面シフト</div><div id="sum-right-shift" class="ss-val" style="color:var(--text-sub);">--</div></div>
           </div>
 
           <div class="boat-filter-bar">
             <label class="chk-label">
-              <input id="toggle-all-boats-chk" class="boat-chk" type="checkbox" disabled />
+              <input id="toggle-all-boats-chk" class="boat-chk" type="checkbox" checked />
               <span>全体を表示 / 非表示</span>
             </label>
             <span id="visible-boats-count" class="filter-count">0 / 0艇</span>
@@ -1035,11 +1158,13 @@
             <span id="potential-leader-label" class="filter-count" style="color:var(--yellow);">---</span>
           </div>
 
-          <div class="live-empty-box">
-            <div class="live-status-dot" aria-hidden="true"></div>
-            <div id="live-conn-title" class="live-empty-title">GPSロガー未接続（LIVE受信待機中）</div>
+          <div id="live-boats-list" class="live-boats-list"></div>
+
+          <div id="live-empty-box" class="live-empty-box">
+            <div id="live-status-dot" class="live-status-dot" aria-hidden="true"></div>
+            <div id="live-conn-title" class="live-empty-title">GPSロガー未接続（パネル操作・単体動作OK）</div>
             <div class="live-empty-desc">
-              LIVE画面では実ロガー受信まで海面に艇を表示しません（親機GPSは通常非表示）。<br>
+              ロガー未接続でもモード切替・スタートタイマー・マーク設置テスト・地図操作がすべて使えます。<br>
               <span id="live-reg-summary" style="color:var(--accent); font-weight:800;"></span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
@@ -1050,17 +1175,17 @@
           </div>
         </div>
 
-        <!-- ==================== タブ2：マーク設置（シンプルUI） ==================== -->
+        <!-- ==================== タブ2：マーク設置 ==================== -->
         <div id="tab-marks" class="tab-body">
           <div class="marks-top-bar">
             <div class="marks-top-left">
               <span class="marks-top-title">📍 マーク設置</span>
-              <button id="wifi-mini-badge" class="wifi-mini-badge" type="button" title="クラウド／親機との通信状態（タップで設定確認）">接続待機</button>
+              <button id="wifi-mini-badge" class="wifi-mini-badge" type="button" title="クラウド／親機との通信状態（タップで設定確認）">未接続（単体動作）</button>
             </div>
             <button id="reset-marks-btn" class="chip-btn" type="button" style="padding:4px 8px; font-size:10px;">全リセット</button>
           </div>
           <div style="font-size:10px; color:var(--text-sub); padding:0 2px; line-height:1.4;">
-            親機（A/B/C）を選び「マーク設置」を押して5秒間静止。<strong>OK</strong>で自動表示＆「マーク削除」へ切替（削除で表示OFF・全RIB＆陸上同期）。
+            親機（A/B/C）を選び「マーク設置」を押して5秒間静止。<strong>OK</strong>で自動表示＆「マーク削除」へ切替（未接続時はテスト位置で動作確認可能）。
           </div>
 
           <div id="marks-list" style="display:flex; flex-direction:column; gap:7px;"></div>
@@ -1068,7 +1193,6 @@
 
         <!-- ==================== タブ3：風・設定 ==================== -->
         <div id="tab-settings" class="tab-body">
-          <!-- iPhoneテザリング＆クラウドLIVE中継設定（HTTPS・ダーク地図＆陸上観戦同時対応） -->
           <div class="cfg-card" id="cloud-cfg-card">
             <div class="cfg-head">
               <div class="cfg-title">☁ クラウド中継（iPhoneテザリング連携）</div>
@@ -1134,11 +1258,14 @@
               <button class="chip-btn" data-tsec="30" type="button">30s</button>
             </div>
             <div class="panel-cd-bar">
-              <span id="panel-cd-val" class="panel-cd-val">03:10</span>
-              <div class="cd-actions">
-                <button id="panel-cd-toggle" class="cd-btn primary" type="button">開始</button>
-                <button id="panel-cd-reset" class="cd-btn" type="button">リセット</button>
+              <div class="panel-cd-top">
+                <span id="panel-cd-val" class="panel-cd-val">03:10</span>
                 <button id="panel-cd-sound" class="cd-btn" type="button">🔕 消音</button>
+              </div>
+              <div class="cd-actions">
+                <button id="panel-cd-toggle" class="cd-btn primary" type="button" style="flex:1;">▶ スタート</button>
+                <button id="panel-cd-reset" class="cd-btn" type="button">↺ リセット</button>
+                <button id="panel-mode-end" class="cd-btn danger" type="button">■ 終了</button>
               </div>
             </div>
           </div>
@@ -1235,7 +1362,7 @@
     </main>
 
     <footer class="bottom-bar">
-      <span id="bottom-live-pill" class="status-pill">● LIVE 受信待機中</span>
+      <span id="bottom-live-pill" class="status-pill">● 未接続（単体パネル動作中）</span>
       <button id="save-session-bar-btn" class="gps-place-btn avg" type="button" style="flex-shrink:0;">💾 ログ保存</button>
       <canvas id="shift-canvas"></canvas>
     </footer>
@@ -1243,17 +1370,21 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script>
+<script>
     /* ============================================================
-       海上コーチボート用 海面パネル（coach.html）
-       ・親機Wi-Fiへ裏側で自動接続（親機位置は海面マップに通常表示しない）
-       ・各マーク横に [親機-A][親機-B][親機-C] と [📍 マーク設置] ボタンを配置
-       ・押すと5秒カウント ➔ OKで自動表示ON＆「🗑 マーク削除」へ切替（削除で表示OFF・全RIB同期）
+       海上コーチボート用 海面パネル（coach.html 完全版）
+       ・マップ左上「走り」＝全「■ 終了」ボタンと同一処理
+         （カウントダウン停止＋設定秒数リセット＋走りモード復帰＋同期）
+       ・スタート／レース時は左上HUD・ライブ解析タブ・設定タブの
+         すべてから「▶ スタート」「↺ リセット」「■ 終了」操作可能
+       ・GPSロガー未接続・オフライン時も全パネル・タイマー・地図・
+         マーク5秒テスト設置／削除がエラーなく動作
        ============================================================ */
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
-    const SHARED_CONFIG_KEY = 'dinghy_coach_shared_config_v1';
-    const SAVED_SESSIONS_KEY = 'dinghy_coach_saved_sessions_v1';
-    const PARENT_API_BASE = 'http://192.168.4.1';
+    const SHARED_CONFIG_KEY    = 'dinghy_coach_shared_config_v1';
+    const SAVED_SESSIONS_KEY   = 'dinghy_coach_saved_sessions_v1';
+    const PARENT_API_BASE      = 'http://192.168.4.1';
+
     const ORIGIN_LAT = 35.27400; // 基準緯度（葉山沖・海上練習エリア）
     const ORIGIN_LON = 139.55800; // 基準経度
     const METERS_PER_LAT = 111320;
@@ -1261,21 +1392,26 @@
     const MARK_ORDER = ['Pin', 'RC', 'M1', 'M2', '4S', '4P', 'FP', 'FB'];
 
     const DEFAULT_PARENT_UNITS = [
-      { id: 'PARENT-A', label: '親機-A' },
-      { id: 'PARENT-B', label: '親機-B' },
-      { id: 'PARENT-C', label: '親機-C' }
+      { id: 'PARENT-A', shortId: 'A', label: '親機-A' },
+      { id: 'PARENT-B', shortId: 'B', label: '親機-B' },
+      { id: 'PARENT-C', shortId: 'C', label: '親機-C' }
     ];
 
     const DEFAULT_MARKS = {
-      Pin: { id: 'Pin', label: 'Pin', x: -45, y: 0,   color: '#fb7185', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      RC:  { id: 'RC',  label: 'RC',  x:  45, y: 0,   color: '#38bdf8', shape: 'square', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      M1:  { id: 'M1',  label: 'M1',  x:   0, y: 338, color: '#fb923c', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      M2:  { id: 'M2',  label: 'M2',  x: -145, y: 193, color: '#fb923c', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      '4S':{ id: '4S',  label: '4S',  x: -24, y: 48,  color: '#c084fc', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      '4P':{ id: '4P',  label: '4P',  x:  24, y: 48,  color: '#c084fc', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      FP:  { id: 'FP',  label: 'FP',  x: -16, y: 392, color: '#34d399', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' },
-      FB:  { id: 'FB',  label: 'FB',  x:  16, y: 392, color: '#34d399', shape: 'square', active: false, sourceId: 'PARENT-A', ok: false, setBy: '' }
+      Pin:  { id: 'Pin', label: 'Pin', x: -45,  y: 0,   color: '#fb7185', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      RC:   { id: 'RC',  label: 'RC',  x:  45,  y: 0,   color: '#38bdf8', shape: 'square', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      M1:   { id: 'M1',  label: 'M1',  x:   0,  y: 338, color: '#fb923c', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      M2:   { id: 'M2',  label: 'M2',  x: -145, y: 193, color: '#fb923c', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      '4S': { id: '4S',  label: '4S',  x: -24,  y: 48,  color: '#c084fc', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      '4P': { id: '4P',  label: '4P',  x:  24,  y: 48,  color: '#c084fc', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      FP:   { id: 'FP',  label: 'FP',  x: -16,  y: 392, color: '#34d399', shape: 'circle', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 },
+      FB:   { id: 'FB',  label: 'FB',  x:  16,  y: 392, color: '#34d399', shape: 'square', active: false, sourceId: 'PARENT-A', ok: false, setBy: '', rev: 0 }
     };
+
+    const BOAT_PALETTE = [
+      '#38bdf8', '#34d399', '#facc15', '#fb923c', '#f472b6', '#a78bfa',
+      '#2dd4bf', '#f87171', '#60a5fa', '#4ade80', '#fbbf24', '#c084fc'
+    ];
 
     const RECALL_BADGES = {
       '360': '360° (1回転)',
@@ -1287,12 +1423,12 @@
     };
 
     const state = {
-      appMode: 'run',
-      colorMode: 'axis',
+      appMode: 'run',        // 'run' | 'start' | 'race'
+      colorMode: 'axis',     // 'axis' | 'sog' | 'boat'
       baseWindDir: 0,
       baseTackAngle: 45,
       bowOffsetM: 1.0,
-      trailDurationSec: 60,
+      trailDurationSec: 60,  // 'all' または秒数
       recallRule: '360',
       startAccelMethod: 'peak',
       targetSogMode: 'auto',
@@ -1300,77 +1436,1782 @@
       startAccelWindowSec: 30,
       startTimerBaseMin: 3,
       startTimerFreeSec: 10,
+
       cdRunning: false,
       cdRemainingSec: 190,
       cdEndEpochMs: null,
       cdLastWholeSec: null,
-      soundMode: 'mute', // 'mute' | 'voice' | 'beep'（デフォルト消音）
+      soundMode: 'mute',     // 'mute' | 'voice' | 'beep'
+
       showDarkMap: true,
       showLaylines: true,
       showGrid: true,
       showPotentialLine: true,
       panelOpen: true,
       fullscreenMap: false,
-      camX: -18,
-      camY: 195,
+
+      camX: 0,
+      camY: 160,
       zoom: 1.0,
       basePixelsPerMeter: 1.2,
       minZoom: 0.01,
       maxZoom: 100,
+
       marks: JSON.parse(JSON.stringify(DEFAULT_MARKS)),
 
-      // 親機Wi-Fi自動通信＆マーク5秒静止計測状態（親機位置は海面非表示）
+      // クラウド＆親機接続状態
       cloudDbUrl: '',
       cloudConnected: false,
       parentConnected: false,
       connectedSelfId: '',
       didAutoAssignSelf: false,
-      parentFixes: {},     // { 'PARENT-A': { lat, lon, fix, siv, acc, updatedMs } }
-      markRevs: {},
+      parentFixes: {},       // { 'PARENT-A': { lat, lon, fix, sats, hdop, updatedMs } }
       measuringMarkId: null,
+      measureTimer: null,
 
+      // 受信OP艇データ
+      registryMap: {},       // { 'L01': { sail, name, color } }
       liveBoats: [],
-      liveTrails: {},      // { 'L01': [{ x, y, t, sog, cog }] }
-      visibleBoatIds: new Set()
+      liveTrails: {},        // { 'L01': [{ x, y, t, sog, cog }] }
+      visibleBoatIds: new Set(),
+      knownBoatIds: new Set(),
+      shiftHistory: []       // [{ t, left, right }]
     };
 
-    const seaCanvas = document.getElementById('sea-canvas');
-    const seaCtx = seaCanvas.getContext('2d');
+    const seaCanvas   = document.getElementById('sea-canvas');
+    const seaCtx      = seaCanvas.getContext('2d');
     const shiftCanvas = document.getElementById('shift-canvas');
-    const shiftCtx = shiftCanvas.getContext('2d');
+    const shiftCtx    = shiftCanvas.getContext('2d');
     let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1;
-    let audioCtx = null, toastTimer = null, pollTimer = null, metaSyncTimer = null;
+    let audioCtx = null, toastTimer = null, pollTimer = null, cdTickTimer = null;
 
-    // ダーク地図タイルキャッシュ（国土地理院 淡色地図タイル・APIキー不要）
+    // 国土地理院 淡色地図タイル（ダーク反転表示）
     const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
     const tileCache = new Map();
-    const MAX_TILE_CACHE = 160;
-// ... existing code ... -->
-      if (state.parentConnected) {
-        const qs = `id=${encodeURIComponent(markId)}&from=${encodeURIComponent(fromId)}`;
+    const MAX_TILE_CACHE = 180;
+
+    /* ============================================================
+       ユーティリティ・座標変換
+       ============================================================ */
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function normDeg(d) { return ((d % 360) + 360) % 360; }
+    function angleDiffDeg(a, b) {
+      let d = ((a - b + 540) % 360) - 180;
+      return d;
+    }
+
+    function degToCompass(deg) {
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return dirs[Math.round(normDeg(deg) / 22.5) % 16];
+    }
+
+    function latLonToLocal(lat, lon) {
+      return {
+        x: (lon - ORIGIN_LON) * METERS_PER_LON,
+        y: (lat - ORIGIN_LAT) * METERS_PER_LAT
+      };
+    }
+
+    function localToLatLon(x, y) {
+      return {
+        lat: ORIGIN_LAT + (y / METERS_PER_LAT),
+        lon: ORIGIN_LON + (x / METERS_PER_LON)
+      };
+    }
+
+    function getPixelsPerMeter() {
+      return state.basePixelsPerMeter * state.zoom;
+    }
+
+    function worldToScreen(wx, wy) {
+      const ppm = getPixelsPerMeter();
+      return {
+        sx: seaW * 0.5 + (wx - state.camX) * ppm,
+        sy: seaH * 0.5 - (wy - state.camY) * ppm
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      const ppm = getPixelsPerMeter();
+      return {
+        wx: state.camX + (sx - seaW * 0.5) / ppm,
+        wy: state.camY - (sy - seaH * 0.5) / ppm
+      };
+    }
+
+    function normalizeParentId(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      if (s === 'A' || s === 'PARENT-A') return 'PARENT-A';
+      if (s === 'B' || s === 'PARENT-B') return 'PARENT-B';
+      if (s === 'C' || s === 'PARENT-C') return 'PARENT-C';
+      return 'PARENT-A';
+    }
+
+    function parentLabelFromId(id) {
+      const norm = normalizeParentId(id);
+      const found = DEFAULT_PARENT_UNITS.find(u => u.id === norm);
+      return found ? found.label : norm;
+    }
+
+    function showToast(msg, durationMs = 2400) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), durationMs);
+    }
+
+    function getTimerConfiguredTotalSec() {
+      return Math.max(0, (Number(state.startTimerBaseMin) || 0) * 60 + (Number(state.startTimerFreeSec) || 0));
+    }
+
+    function formatClockSec(sec) {
+      const neg = sec < 0;
+      const abs = Math.abs(Math.floor(neg ? Math.abs(sec) : Math.ceil(sec)));
+      const m = Math.floor(abs / 60);
+      const s = abs % 60;
+      return `${neg ? '+' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    /* ============================================================
+       設定・名簿の保存＆読み込み（未接続・プライベート環境安全対応）
+       ============================================================ */
+    function loadRegistry() {
+      const map = {};
+      try {
+        const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.loggers) ? parsed.loggers : Object.values(parsed || {}));
+          list.forEach((item, idx) => {
+            if (!item) return;
+            const id = String(item.loggerId || item.id || '').trim().toUpperCase();
+            if (!id) return;
+            map[id] = {
+              id,
+              sail: item.sailNo || item.sail || id,
+              name: item.sailorName || item.name || id,
+              color: item.color || BOAT_PALETTE[idx % BOAT_PALETTE.length]
+            };
+          });
+        }
+      } catch (e) {}
+      state.registryMap = map;
+      updateRegistrySummaryUI();
+    }
+
+    function updateRegistrySummaryUI() {
+      const el = document.getElementById('live-reg-summary');
+      if (!el) return;
+      const cnt = Object.keys(state.registryMap).length;
+      el.textContent = cnt > 0
+        ? `登録済みロガー名簿: ${cnt}艇（受信時に選手名を自動紐付け）`
+        : 'ロガー名簿未登録（未登録でもL01〜L12でそのまま表示されます）';
+    }
+
+    function loadSharedConfig() {
+      try {
+        const raw = localStorage.getItem(SHARED_CONFIG_KEY);
+        if (raw) {
+          const c = JSON.parse(raw);
+          if (typeof c.baseWindDir === 'number') state.baseWindDir = normDeg(c.baseWindDir);
+          if (typeof c.baseTackAngle === 'number') state.baseTackAngle = clamp(c.baseTackAngle, 35, 55);
+          if (typeof c.bowOffsetM === 'number') state.bowOffsetM = clamp(c.bowOffsetM, 0, 10);
+          if (c.trailDurationSec !== undefined) state.trailDurationSec = c.trailDurationSec;
+          if (c.recallRule && RECALL_BADGES[c.recallRule]) state.recallRule = c.recallRule;
+          if (c.startAccelMethod === 'target' || c.startAccelMethod === 'peak') state.startAccelMethod = c.startAccelMethod;
+          if (c.targetSogMode === 'auto' || c.targetSogMode === 'manual') state.targetSogMode = c.targetSogMode;
+          if (typeof c.manualTargetSog === 'number') state.manualTargetSog = clamp(c.manualTargetSog, 1, 15);
+          if (typeof c.startAccelWindowSec === 'number') state.startAccelWindowSec = clamp(c.startAccelWindowSec, 0, 300);
+          if (typeof c.startTimerBaseMin === 'number') state.startTimerBaseMin = clamp(c.startTimerBaseMin, 0, 60);
+          if (typeof c.startTimerFreeSec === 'number') state.startTimerFreeSec = clamp(c.startTimerFreeSec, 0, 599);
+          if (typeof c.showDarkMap === 'boolean') state.showDarkMap = c.showDarkMap;
+          if (typeof c.showLaylines === 'boolean') state.showLaylines = c.showLaylines;
+          if (typeof c.showGrid === 'boolean') state.showGrid = c.showGrid;
+          if (typeof c.showPotentialLine === 'boolean') state.showPotentialLine = c.showPotentialLine;
+          if (typeof c.cloudDbUrl === 'string') state.cloudDbUrl = c.cloudDbUrl.trim().replace(/\/+$/, '');
+          if (c.marks && typeof c.marks === 'object') {
+            MARK_ORDER.forEach(id => {
+              const saved = c.marks[id];
+              if (saved && state.marks[id]) {
+                if (typeof saved.x === 'number') state.marks[id].x = saved.x;
+                if (typeof saved.y === 'number') state.marks[id].y = saved.y;
+                if (typeof saved.active === 'boolean') state.marks[id].active = saved.active;
+                if (typeof saved.ok === 'boolean') state.marks[id].ok = saved.ok;
+                if (typeof saved.sourceId === 'string') state.marks[id].sourceId = normalizeParentId(saved.sourceId);
+                if (typeof saved.setBy === 'string') state.marks[id].setBy = saved.setBy;
+                if (typeof saved.rev === 'number') state.marks[id].rev = saved.rev;
+              }
+            });
+          }
+        }
+      } catch (e) {}
+
+      // URLパラメータ ?db=https://... がある場合はクラウドURLを自動設定
+      try {
+        const params = new URLSearchParams(location.search);
+        const dbParam = (params.get('db') || '').trim().replace(/\/+$/, '');
+        if (dbParam && dbParam.startsWith('https://')) {
+          state.cloudDbUrl = dbParam;
+        }
+      } catch (e) {}
+
+      state.cdRemainingSec = getTimerConfiguredTotalSec();
+    }
+
+    function saveSharedConfig() {
+      try {
+        const payload = {
+          appMode: state.appMode,
+          baseWindDir: state.baseWindDir,
+          baseTackAngle: state.baseTackAngle,
+          bowOffsetM: state.bowOffsetM,
+          trailDurationSec: state.trailDurationSec,
+          recallRule: state.recallRule,
+          startAccelMethod: state.startAccelMethod,
+          targetSogMode: state.targetSogMode,
+          manualTargetSog: state.manualTargetSog,
+          startAccelWindowSec: state.startAccelWindowSec,
+          startTimerBaseMin: state.startTimerBaseMin,
+          startTimerFreeSec: state.startTimerFreeSec,
+          showDarkMap: state.showDarkMap,
+          showLaylines: state.showLaylines,
+          showGrid: state.showGrid,
+          showPotentialLine: state.showPotentialLine,
+          cloudDbUrl: state.cloudDbUrl,
+          marks: state.marks,
+          updatedAt: Date.now()
+        };
+        localStorage.setItem(SHARED_CONFIG_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    /* ============================================================
+       音声・ビープ通知（消音 / 音声 / ビープ 3段階）
+       ============================================================ */
+    function ensureAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    function playBeep(freq = 880, durationMs = 130, gainVal = 0.16) {
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + durationMs / 1000 + 0.02);
+      } catch (e) {}
+    }
+
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          playBeep(880, 140);
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        u.rate = 1.15;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        playBeep(880, 140);
+      }
+    }
+
+    function announceCountdownSec(sec) {
+      if (state.soundMode === 'mute') return;
+      const announceMarks = new Set([900, 600, 300, 240, 180, 120, 60, 30, 20, 15, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+      if (!announceMarks.has(sec)) return;
+
+      if (state.soundMode === 'beep') {
+        if (sec === 0) playBeep(1320, 650, 0.24);
+        else if (sec <= 5) playBeep(1046, 150, 0.2);
+        else if (sec <= 10) playBeep(880, 110, 0.16);
+        else playBeep(740, 200, 0.16);
+        return;
+      }
+
+      // voice モード
+      if (sec === 0) {
+        playBeep(1320, 420, 0.2);
+        speakText('スタート');
+      } else if (sec <= 10) {
+        speakText(String(sec));
+      } else if (sec % 60 === 0) {
+        speakText(`残り${sec / 60}分`);
+      } else {
+        speakText(`残り${sec}秒`);
+      }
+    }
+
+    function cycleSoundMode() {
+      const order = ['mute', 'voice', 'beep'];
+      const idx = (order.indexOf(state.soundMode) + 1) % order.length;
+      state.soundMode = order[idx];
+      if (state.soundMode === 'beep') playBeep(880, 100);
+      if (state.soundMode === 'voice') speakText('音声オン');
+      updateCountdownUI();
+      showToast(
+        state.soundMode === 'mute' ? 'カウントダウン音を消音にしました'
+        : state.soundMode === 'voice' ? 'カウントダウン音声アナウンスをONにしました'
+        : 'カウントダウンビープ音をONにしました'
+      );
+    }
+
+    /* ============================================================
+       モード切替・スタートタイマー・共通終了処理
+       ============================================================ */
+    function setAppMode(mode) {
+      // ★「走り」を押した場合は「■ 終了」ボタンと完全に同じ動作を実行
+      if (mode === 'run') {
+        endStartOrRaceMode(false);
+        return;
+      }
+
+      state.appMode = mode;
+      // モード切替時に未稼働なら現在設定秒数へ揃える
+      if (!state.cdRunning && state.cdEndEpochMs === null) {
+        state.cdRemainingSec = getTimerConfiguredTotalSec();
+      }
+      syncModeButtonsUI();
+      updateCountdownUI();
+      saveSharedConfig();
+      pushCoachMetaToCloud();
+      fitCourseToView();
+      updateHeader();
+      renderMap();
+      showToast(mode === 'race' ? 'レースモードに切り替えました（タイマー待機中）' : 'スタートモードに切り替えました（タイマー待機中）');
+    }
+
+    // ★共通終了処理：「走り」ボタンと全「■ 終了」ボタンから呼び出し
+    function endStartOrRaceMode(fromEndButton = true) {
+      const prevMode = state.appMode;
+      const wasRunning = state.cdRunning;
+
+      state.appMode = 'run';
+      state.cdRunning = false;
+      state.cdEndEpochMs = null;
+      state.cdLastWholeSec = null;
+      state.cdRemainingSec = getTimerConfiguredTotalSec();
+
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+
+      syncModeButtonsUI();
+      updateCountdownUI();
+      saveSharedConfig();
+      pushCoachMetaToCloud();
+      fitCourseToView();
+      updateHeader();
+      renderMap();
+
+      if (prevMode !== 'run' || wasRunning || fromEndButton) {
+        const label = prevMode === 'race' ? 'レースモード' : (prevMode === 'start' ? 'スタートモード' : 'タイマー');
+        showToast(`${label}を終了し、通常モード（走り）に戻りました`);
+      }
+    }
+
+    function toggleCountdown() {
+      // 走りモードのまま設定タブから「▶ スタート」を押した場合は自動でスタートモードへ
+      if (state.appMode === 'run') {
+        state.appMode = 'start';
+        syncModeButtonsUI();
+      }
+
+      if (state.cdRunning) {
+        // 一時停止
+        if (state.cdEndEpochMs !== null) {
+          state.cdRemainingSec = (state.cdEndEpochMs - Date.now()) / 1000;
+        }
+        state.cdRunning = false;
+        state.cdEndEpochMs = null;
+        updateCountdownUI();
+        pushCoachMetaToCloud();
+        showToast('スタートタイマーを一時停止しました');
+      } else {
+        // カウントダウン開始
+        ensureAudioCtx();
+        const startFrom = (typeof state.cdRemainingSec === 'number') ? state.cdRemainingSec : getTimerConfiguredTotalSec();
+        state.cdEndEpochMs = Date.now() + startFrom * 1000;
+        state.cdRunning = true;
+        state.cdLastWholeSec = null;
+        if (state.soundMode === 'beep') playBeep(988, 120);
+        if (state.soundMode === 'voice') speakText('タイマー開始');
+        updateCountdownUI();
+        pushCoachMetaToCloud();
+        showToast('スタートタイマーを開始しました');
+      }
+    }
+
+    function resetCountdown() {
+      state.cdRunning = false;
+      state.cdEndEpochMs = null;
+      state.cdLastWholeSec = null;
+      state.cdRemainingSec = getTimerConfiguredTotalSec();
+      updateCountdownUI();
+      pushCoachMetaToCloud();
+      showToast(`タイマーを ${formatClockSec(state.cdRemainingSec)} にリセットしました`);
+    }
+
+    function tickCountdown() {
+      if (!state.cdRunning || state.cdEndEpochMs === null) return;
+      const rem = (state.cdEndEpochMs - Date.now()) / 1000;
+      state.cdRemainingSec = rem;
+
+      const whole = rem >= 0 ? Math.ceil(rem) : Math.floor(rem);
+      if (whole !== state.cdLastWholeSec) {
+        state.cdLastWholeSec = whole;
+        if (whole >= 0) {
+          announceCountdownSec(whole);
+        }
+      }
+      updateCountdownUI();
+    }
+
+    function syncModeButtonsUI() {
+      const m = state.appMode;
+      document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.appmode === m);
+      });
+      document.querySelectorAll('#live-mode-group .live-mode-btn[data-livemode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.livemode === m);
+      });
+
+      const sub = document.getElementById('live-mode-sub');
+      if (sub) sub.textContent = m === 'race' ? '(レース)' : (m === 'start' ? '(スタート)' : '(走り・標準)');
+
+      const endBtn = document.getElementById('live-mode-end-btn');
+      if (endBtn) endBtn.disabled = (m === 'run' && !state.cdRunning);
+
+      const isActiveMode = (m === 'start' || m === 'race');
+      const hud = document.getElementById('cd-hud');
+      if (hud) hud.classList.toggle('show', isActiveMode);
+
+      const liveCard = document.getElementById('live-cd-card');
+      if (liveCard) liveCard.classList.toggle('show', isActiveMode);
+
+      const liveBadge = document.getElementById('live-cd-badge');
+      if (liveBadge) liveBadge.textContent = m === 'race' ? 'レースモード' : 'スタートモード';
+    }
+
+    function updateCountdownUI() {
+      const total = getTimerConfiguredTotalSec();
+      const rem = state.cdRemainingSec;
+      const text = formatClockSec(rem);
+      const cls = rem <= 0 ? 'post' : (rem <= 10 ? 'crit' : (rem <= 60 ? 'warn' : ''));
+
+      const statusText = state.cdRunning
+        ? (rem <= 0 ? 'スタート経過中（計測中）' : (state.appMode === 'race' ? 'レース・カウントダウン中' : 'スタート・カウントダウン中'))
+        : `待機中（${state.startTimerBaseMin}分+${state.startTimerFreeSec}秒）`;
+
+      const toggleText = state.cdRunning ? '⏸ 一時停止' : '▶ スタート';
+
+      // 時間表示の更新（左上HUD / ライブタブ / 風・設定タブ）
+      [
+        { id: 'hud-cd-time', base: 'cd-time' },
+        { id: 'live-cd-val', base: 'live-cd-val' },
+        { id: 'panel-cd-val', base: 'panel-cd-val' }
+      ].forEach(item => {
+        const el = document.getElementById(item.id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = item.base + (cls ? ` ${cls}` : '');
+      });
+
+      ['hud-cd-status', 'live-cd-status'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = statusText;
+      });
+
+      // スタート / 一時停止ボタン
+      ['hud-cd-toggle', 'live-cd-toggle', 'panel-cd-toggle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = toggleText;
+        el.classList.toggle('primary', !state.cdRunning);
+        el.classList.toggle('running', state.cdRunning);
+      });
+
+      // 音声・ビープ・消音ボタン
+      const soundLabel = state.soundMode === 'voice' ? '🗣 音声' : (state.soundMode === 'beep' ? '🔔 ビープ' : '🔕 消音');
+      ['hud-cd-sound', 'live-cd-sound', 'panel-cd-sound'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = soundLabel;
+        el.classList.toggle('voice-on', state.soundMode === 'voice');
+        el.classList.toggle('sound-on', state.soundMode === 'beep');
+      });
+
+      // 設定合計バッジ
+      const totBadge = document.getElementById('timer-total-badge');
+      if (totBadge) totBadge.textContent = `合計 ${formatClockSec(total)}`;
+
+      const endBtn = document.getElementById('live-mode-end-btn');
+      if (endBtn) endBtn.disabled = (state.appMode === 'run' && !state.cdRunning);
+    }
+
+    /* ============================================================
+       クラウド中継 (Firebase HTTPS) & 親機ローカルAP ポーリング
+       ============================================================ */
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return res;
+      } catch (e) {
+        clearTimeout(id);
+        throw e;
+      }
+    }
+
+    function updateWifiBadgeUI() {
+      const mini = document.getElementById('wifi-mini-badge');
+      const cloudBadge = document.getElementById('cloud-status-badge');
+      const bottomPill = document.getElementById('bottom-live-pill');
+      const statusDot = document.getElementById('live-status-dot');
+      const connTitle = document.getElementById('live-conn-title');
+
+      const anyOnline = state.cloudConnected || state.parentConnected;
+      const boatCount = state.liveBoats.length;
+
+      if (mini) {
+        mini.classList.toggle('connected', anyOnline);
+        if (state.cloudConnected) mini.textContent = '☁ クラウド同期中';
+        else if (state.parentConnected) mini.textContent = `📡 ${parentLabelFromId(state.connectedSelfId)}接続`;
+        else if (state.cloudDbUrl) mini.textContent = '☁ 接続待機中';
+        else mini.textContent = '未接続（単体動作）';
+      }
+
+      if (cloudBadge) {
+        cloudBadge.classList.toggle('live-ok', state.cloudConnected);
+        if (state.cloudConnected) cloudBadge.textContent = 'LIVE接続中';
+        else if (state.cloudDbUrl) cloudBadge.textContent = '接続試行中';
+        else cloudBadge.textContent = '未設定';
+      }
+
+      if (bottomPill) {
+        bottomPill.classList.toggle('live', anyOnline);
+        if (state.cloudConnected) {
+          bottomPill.textContent = `● クラウドLIVE中（受信 ${boatCount}艇）`;
+        } else if (state.parentConnected) {
+          bottomPill.textContent = `● 親機Wi-Fi接続中（受信 ${boatCount}艇）`;
+        } else {
+          bottomPill.textContent = '● 未接続（単体パネル動作中）';
+        }
+      }
+
+      if (statusDot) statusDot.classList.toggle('connected', anyOnline);
+      if (connTitle) {
+        if (anyOnline && boatCount === 0) {
+          connTitle.textContent = '接続OK・OP艇ロガー受信待機中';
+        } else if (!anyOnline) {
+          connTitle.textContent = 'GPSロガー未接続（パネル操作・単体動作OK）';
+        }
+      }
+    }
+
+    async function pushCoachMetaToCloud() {
+      if (!state.cloudDbUrl) return;
+      const payload = {
+        appMode: state.appMode,
+        baseWindDir: state.baseWindDir,
+        baseTackAngle: state.baseTackAngle,
+        recallRule: state.recallRule,
+        startAccelMethod: state.startAccelMethod,
+        startAccelWindowSec: state.startAccelWindowSec,
+        startTimerBaseMin: state.startTimerBaseMin,
+        startTimerFreeSec: state.startTimerFreeSec,
+        cdRunning: state.cdRunning,
+        cdRemainingSec: state.cdRemainingSec,
+        cdEndEpochMs: state.cdEndEpochMs,
+        updatedAt: Date.now()
+      };
+      try {
+        await fetchWithTimeout(`${state.cloudDbUrl}/coachMeta.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }, 3000);
+      } catch (e) {}
+    }
+
+    async function pushMarkToCloudAndParent(markId) {
+      const m = state.marks[markId];
+      if (!m) return false;
+      const ll = localToLatLon(m.x, m.y);
+      let ok = false;
+
+      if (state.cloudDbUrl) {
+        const body = {
+          id: m.id,
+          lat: Number(ll.lat.toFixed(7)),
+          lon: Number(ll.lon.toFixed(7)),
+          x: Number(m.x.toFixed(2)),
+          y: Number(m.y.toFixed(2)),
+          active: !!m.active,
+          ok: !!m.ok,
+          setBy: m.setBy || m.sourceId,
+          rev: m.rev || Date.now(),
+          updatedAt: Date.now()
+        };
         try {
-          const res = await fetch(`${PARENT_API_BASE}/api/delmark?${qs}`, { method: 'POST' });
+          const res = await fetchWithTimeout(`${state.cloudDbUrl}/marks/${encodeURIComponent(markId)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          }, 3000);
+          if (res.ok) ok = true;
+        } catch (e) {}
+      }
+
+      // 予備AP直接接続時（httpページ限定）
+      if (state.parentConnected && location.protocol === 'http:') {
+        const qs = `key=${encodeURIComponent(markId)}&lat=${ll.lat.toFixed(7)}&lon=${ll.lon.toFixed(7)}&active=${m.active ? 1 : 0}`;
+        try {
+          const res = await fetchWithTimeout(`${PARENT_API_BASE}/mark?${qs}`, { method: 'POST' }, 2000);
           if (res.ok) ok = true;
         } catch (e) {}
       }
       return ok;
     }
 
+    function ingestParentFix(rawKey, p) {
+      if (!p || typeof p !== 'object') return;
+      const pid = normalizeParentId(p.id || rawKey);
+      const lat = Number(p.lat);
+      const lon = Number(p.lon);
+      state.parentFixes[pid] = {
+        lat: Number.isFinite(lat) ? lat : 0,
+        lon: Number.isFinite(lon) ? lon : 0,
+        fix: !!p.fix && (lat !== 0 || lon !== 0),
+        sats: Number(p.sats || p.siv || 0),
+        hdop: Number(p.hdop || 99.9),
+        hz: Number(p.hz || 0),
+        updatedMs: Date.now()
+      };
+    }
+
+    function ingestBoatsMap(boatsObj) {
+      if (!boatsObj || typeof boatsObj !== 'object') {
+        state.liveBoats = [];
+        renderLiveBoatsList();
+        return;
+      }
+
+      const now = Date.now();
+      const list = [];
+      let idx = 0;
+
+      Object.keys(boatsObj).forEach(key => {
+        const b = boatsObj[key];
+        if (!b || typeof b !== 'object') return;
+        const lat = Number(b.lat);
+        const lon = Number(b.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) return;
+
+        // クラウドtimestampが60秒以上古い艇は除外
+        const ts = Number(b.updatedAt || b.ts || 0);
+        if (ts > 1e12 && (now - ts) > 60000) return;
+
+        const id = String(b.id || key).toUpperCase();
+        const reg = state.registryMap[id];
+        const pt = latLonToLocal(lat, lon);
+        const sog = Number(b.sog || 0);
+        const cog = normDeg(Number(b.cog || 0));
+
+        // バウ距離補正（艇首方向へオフセット）
+        const cogRad = cog * Math.PI / 180;
+        const bowX = pt.x + Math.sin(cogRad) * state.bowOffsetM;
+        const bowY = pt.y + Math.cos(cogRad) * state.bowOffsetM;
+
+        if (!state.knownBoatIds.has(id)) {
+          state.knownBoatIds.add(id);
+          state.visibleBoatIds.add(id);
+        }
+
+        const boatObj = {
+          id,
+          sail: reg ? reg.sail : id,
+          name: reg ? reg.name : id,
+          color: reg ? reg.color : BOAT_PALETTE[idx % BOAT_PALETTE.length],
+          x: bowX,
+          y: bowY,
+          lat,
+          lon,
+          sog,
+          cog,
+          sats: Number(b.sats || 0),
+          hdop: Number(b.hdop || 99.9)
+        };
+        list.push(boatObj);
+        idx++;
+
+        // 航跡追加
+        if (!state.liveTrails[id]) state.liveTrails[id] = [];
+        const tr = state.liveTrails[id];
+        const last = tr[tr.length - 1];
+        if (!last || (now - last.t) >= 400 || Math.hypot(bowX - last.x, bowY - last.y) >= 0.3) {
+          tr.push({ x: bowX, y: bowY, t: now, sog, cog });
+          if (tr.length > 2400) tr.shift();
+        }
+      });
+
+      list.sort((a, b) => a.id.localeCompare(b.id));
+      state.liveBoats = list;
+      updateShiftMetricsFromBoats();
+      renderLiveBoatsList();
+    }
+
+    function ingestRemoteMarks(marksObj) {
+      if (!marksObj || typeof marksObj !== 'object') return;
+      let changed = false;
+      MARK_ORDER.forEach(id => {
+        const rm = marksObj[id];
+        if (!rm || typeof rm !== 'object') return;
+        const local = state.marks[id];
+        const remoteRev = Number(rm.rev || rm.updatedAt || 0);
+        if (remoteRev > (local.rev || 0) && state.measuringMarkId !== id) {
+          if (typeof rm.lat === 'number' && typeof rm.lon === 'number' && (rm.lat !== 0 || rm.lon !== 0)) {
+            const p = latLonToLocal(rm.lat, rm.lon);
+            local.x = p.x;
+            local.y = p.y;
+          } else if (typeof rm.x === 'number' && typeof rm.y === 'number') {
+            local.x = rm.x;
+            local.y = rm.y;
+          }
+          local.active = !!rm.active;
+          local.ok     = !!rm.active;
+          local.setBy  = rm.setBy || local.setBy;
+          local.rev    = remoteRev;
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveSharedConfig();
+        renderMarksPanel();
+        updateHeader();
+        renderMap();
+      }
+    }
+
+    async function pollParentGatewayOnce() {
+      // 1) Firebaseクラウド中継が設定されていれば優先取得
+      if (state.cloudDbUrl) {
+        try {
+          const res = await fetchWithTimeout(`${state.cloudDbUrl}/.json`, {}, 3500);
+          if (res.ok) {
+            const data = await res.json();
+            state.cloudConnected = true;
+            if (data && typeof data === 'object') {
+              if (data.parents && typeof data.parents === 'object') {
+                Object.keys(data.parents).forEach(k => ingestParentFix(k, data.parents[k]));
+              }
+              ingestBoatsMap(data.boats || {});
+              ingestRemoteMarks(data.marks || {});
+            }
+            updateWifiBadgeUI();
+            renderMap();
+            return;
+          }
+        } catch (e) {
+          state.cloudConnected = false;
+        }
+      }
+
+      // 2) ローカルHTTP実行時のみ親機予備AP (192.168.4.1) へフォールバック確認
+      if (location.protocol === 'http:') {
+        try {
+          const res = await fetchWithTimeout(`${PARENT_API_BASE}/status`, {}, 1800);
+          if (res.ok) {
+            const data = await res.json();
+            state.parentConnected = true;
+            const selfId = normalizeParentId(data.parentId || data.id || 'A');
+            state.connectedSelfId = selfId;
+            if (!state.didAutoAssignSelf) {
+              state.didAutoAssignSelf = true;
+              MARK_ORDER.forEach(mid => { state.marks[mid].sourceId = selfId; });
+              renderMarksPanel();
+            }
+            ingestParentFix(selfId, data.parent || data);
+            ingestBoatsMap(data.boats || {});
+            ingestRemoteMarks(data.marks || {});
+            updateWifiBadgeUI();
+            renderMap();
+            return;
+          }
+        } catch (e) {
+          state.parentConnected = false;
+        }
+      } else {
+        state.parentConnected = false;
+      }
+
+      updateWifiBadgeUI();
+    }
+
     /* ============================================================
-       マーク削除：登録解除＋表示チェックOFF＋ボタンを「マーク設置」へ戻す
+       マーク設置（5秒静止平均 ➔ OKで自動表示ON＆削除へ切替）
+       ※GPSロガー未接続時もテスト座標で一連の動作を確認可能
        ============================================================ */
-// ... existing code ... -->
-    function setAppMode(mode) {
-      state.appMode = mode;
-      document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.appmode === mode));
-      document.querySelectorAll('#live-mode-group .live-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.livemode === mode));
-      const sub = document.getElementById('live-mode-sub');
-      if (sub) sub.textContent = mode === 'race' ? '(レース)' : (mode === 'start' ? '(スタート)' : '(走り・標準)');
+    function renderMarksPanel() {
+      const container = document.getElementById('marks-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      MARK_ORDER.forEach(id => {
+        const m = state.marks[id];
+        const isMeasuring = state.measuringMarkId === id;
+        const ll = localToLatLon(m.x, m.y);
+        const row = document.createElement('div');
+        row.className = 'mark-row' + (m.active && m.ok ? ' is-ok' : '');
+        row.dataset.markRow = id;
+
+        const parentBtnsHtml = DEFAULT_PARENT_UNITS.map(u => {
+          const act = m.sourceId === u.id ? ' active' : '';
+          return `<button type="button" class="mark-parent-btn${act}" data-mark-parent="${id}" data-parent-id="${u.id}">${u.label}</button>`;
+        }).join('');
+
+        let btnClass = 'mark-set-btn';
+        let btnText  = '📍 マーク設置（5秒静止）';
+        if (isMeasuring) {
+          btnClass += ' counting';
+          btnText = '⏳ 5秒静止平均中...';
+        } else if (m.active && m.ok) {
+          btnClass += ' delete-mode';
+          btnText = '🗑 マーク削除';
+        }
+
+        const otherMeasuring = (state.measuringMarkId !== null && state.measuringMarkId !== id);
+
+        row.innerHTML = `
+          <div class="mark-row-top">
+            <div class="mark-left-group">
+              <div class="mark-name-wrap">
+                <span class="mark-swatch" style="background:${m.color}; border-radius:${m.shape === 'circle' ? '50%' : '2px'};"></span>
+                <span>${m.label}</span>
+              </div>
+              <div class="mark-parent-group">${parentBtnsHtml}</div>
+            </div>
+            <span class="mark-ok-badge${m.active && m.ok ? '' : ' empty'}">OK</span>
+          </div>
+          <div class="mark-action-row">
+            <button type="button" class="${btnClass}" data-mark-action="${id}" ${otherMeasuring ? 'disabled' : ''}>${btnText}</button>
+          </div>
+          <div class="mark-progress-track${isMeasuring ? ' show' : ''}" id="mark-prog-track-${id}">
+            <div class="mark-progress-fill" id="mark-prog-fill-${id}" style="width:0%;"></div>
+          </div>
+          <div class="mark-coords">
+            <span>${m.active ? `表示ON (${m.setBy || parentLabelFromId(m.sourceId)})` : '未設置（海面非表示）'}</span>
+            <span>${m.active ? `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}` : '---'}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function startMark5SecPlacement(markId) {
+      if (state.measuringMarkId) return;
+      const m = state.marks[markId];
+      if (!m) return;
+
+      state.measuringMarkId = markId;
+      renderMarksPanel();
+
+      const samples = [];
+      const totalSteps = 25; // 200ms × 25 = 5.0秒
+      let step = 0;
+
+      const collectSample = () => {
+        const pf = state.parentFixes[m.sourceId];
+        if (pf && pf.fix && (Date.now() - pf.updatedMs) < 10000) {
+          samples.push({ lat: pf.lat, lon: pf.lon });
+        }
+      };
+
+      collectSample();
+
+      state.measureTimer = setInterval(async () => {
+        step++;
+        collectSample();
+
+        const pct = Math.min(100, Math.round((step / totalSteps) * 100));
+        const remainSec = Math.max(0, Math.ceil((totalSteps - step) * 0.2));
+        const fillEl = document.getElementById(`mark-prog-fill-${markId}`);
+        const btnEl  = document.querySelector(`[data-mark-action="${markId}"]`);
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (btnEl) btnEl.textContent = `⏳ ${parentLabelFromId(m.sourceId)} 計測中... 残り${remainSec}秒`;
+
+        if (step >= totalSteps) {
+          clearInterval(state.measureTimer);
+          state.measureTimer = null;
+          state.measuringMarkId = null;
+
+          let usedRealGps = false;
+          if (samples.length > 0) {
+            const avgLat = samples.reduce((s, p) => s + p.lat, 0) / samples.length;
+            const avgLon = samples.reduce((s, p) => s + p.lon, 0) / samples.length;
+            const localPt = latLonToLocal(avgLat, avgLon);
+            m.x = localPt.x;
+            m.y = localPt.y;
+            m.setBy = `${parentLabelFromId(m.sourceId)}・実測`;
+            usedRealGps = true;
+          } else {
+            // ★GPSロガー未接続時でも基準コース位置で設置動作を完結
+            const def = DEFAULT_MARKS[markId];
+            m.x = def.x;
+            m.y = def.y;
+            m.setBy = `${parentLabelFromId(m.sourceId)}・未接続テスト`;
+          }
+
+          m.active = true;
+          m.ok     = true;
+          m.rev    = Date.now();
+
+          saveSharedConfig();
+          renderMarksPanel();
+          updateHeader();
+          fitCourseToView();
+          renderMap();
+
+          const synced = await pushMarkToCloudAndParent(markId);
+          if (usedRealGps) {
+            showToast(`${m.label} を設置完了（OK・表示ON${synced ? '・全RIB同期済' : ''}）`);
+          } else {
+            showToast(`${m.label} を未接続テスト座標で表示ONにしました（実機接続時は自動実測）`);
+          }
+        }
+      }, 200);
+    }
+
+    async function deleteMark(markId) {
+      const m = state.marks[markId];
+      if (!m) return;
+      m.active = false;
+      m.ok     = false;
+      m.setBy  = '';
+      m.rev    = Date.now();
+
       saveSharedConfig();
-      pushCoachMetaToCloud();
-      fitCourseToView();
+      renderMarksPanel();
       updateHeader();
       renderMap();
+
+      const synced = await pushMarkToCloudAndParent(markId);
+      showToast(`${m.label} を削除しました（表示OFF${synced ? '・全RIB同期済' : ''}）`);
+    }
+
+    async function resetAllMarks() {
+      if (state.measureTimer) {
+        clearInterval(state.measureTimer);
+        state.measureTimer = null;
+        state.measuringMarkId = null;
+      }
+      MARK_ORDER.forEach(id => {
+        const def = DEFAULT_MARKS[id];
+        state.marks[id].x      = def.x;
+        state.marks[id].y      = def.y;
+        state.marks[id].active = false;
+        state.marks[id].ok     = false;
+        state.marks[id].setBy  = '';
+        state.marks[id].rev    = Date.now();
+      });
+      saveSharedConfig();
+      renderMarksPanel();
+      updateHeader();
+      renderMap();
+      for (const id of MARK_ORDER) {
+        await pushMarkToCloudAndParent(id);
+      }
+      showToast('全マークを未設置（非表示）にリセットしました');
+    }
+
+    /* ============================================================
+       ライブ艇リスト・風シフト集計・ヘッダー更新
+       ============================================================ */
+    function updateShiftMetricsFromBoats() {
+      const sumLeft  = document.getElementById('sum-left-shift');
+      const sumRight = document.getElementById('sum-right-shift');
+      if (state.liveBoats.length === 0) {
+        if (sumLeft)  { sumLeft.textContent = '--';  sumLeft.style.color = 'var(--text-sub)'; }
+        if (sumRight) { sumRight.textContent = '--'; sumRight.style.color = 'var(--text-sub)'; }
+        renderShiftGraph();
+        return;
+      }
+
+      // 基準風軸を基準に左海面 / 右海面の上り艇のヘダー・リフト平均を算出
+      const windRad = state.baseWindDir * Math.PI / 180;
+      const rightVecX = Math.cos(windRad);
+      const rightVecY = -Math.sin(windRad);
+      const leftDevs = [], rightDevs = [];
+
+      state.liveBoats.forEach(b => {
+        if (b.sog < 1.0) return;
+        const dev = computeAxisDeviation(b.cog);
+        if (Math.abs(dev) > 30) return;
+        const cross = b.x * rightVecX + b.y * rightVecY;
+        if (cross < 0) leftDevs.push(dev);
+        else rightDevs.push(dev);
+      });
+
+      const avg = arr => arr.length ? arr.reduce((a, c) => a + c, 0) / arr.length : null;
+      const lVal = avg(leftDevs);
+      const rVal = avg(rightDevs);
+
+      if (sumLeft) {
+        sumLeft.textContent = lVal === null ? '--' : `${lVal >= 0 ? '+' : ''}${lVal.toFixed(1)}°`;
+        sumLeft.style.color = lVal === null ? 'var(--text-sub)' : (lVal >= 0 ? 'var(--green)' : 'var(--red)');
+      }
+      if (sumRight) {
+        sumRight.textContent = rVal === null ? '--' : `${rVal >= 0 ? '+' : ''}${rVal.toFixed(1)}°`;
+        sumRight.style.color = rVal === null ? 'var(--text-sub)' : (rVal >= 0 ? 'var(--green)' : 'var(--red)');
+      }
+
+      state.shiftHistory.push({ t: Date.now(), left: lVal ?? 0, right: rVal ?? 0 });
+      if (state.shiftHistory.length > 120) state.shiftHistory.shift();
+      renderShiftGraph();
+    }
+
+    function computeAxisDeviation(cogDeg) {
+      // 上マーク方向（基準風軸）からの理想クローズホールド針路（±baseTackAngle）に対するリフト(+)／ヘダー(-)
+      const portIdeal = normDeg(state.baseWindDir - state.baseTackAngle);
+      const stbdIdeal = normDeg(state.baseWindDir + state.baseTackAngle);
+      const dPort = Math.abs(angleDiffDeg(cogDeg, portIdeal));
+      const dStbd = Math.abs(angleDiffDeg(cogDeg, stbdIdeal));
+      const distToWind = Math.abs(angleDiffDeg(cogDeg, state.baseWindDir));
+      // 基準タック角より風に立っていればリフト(+)、落とされていればヘダー(-)
+      return state.baseTackAngle - distToWind;
+    }
+
+    function renderLiveBoatsList() {
+      const listEl = document.getElementById('live-boats-list');
+      const emptyEl = document.getElementById('live-empty-box');
+      const cntEl = document.getElementById('visible-boats-count');
+      const allChk = document.getElementById('toggle-all-boats-chk');
+      const leaderEl = document.getElementById('potential-leader-label');
+
+      const total = state.liveBoats.length;
+      const visibleCnt = state.liveBoats.filter(b => state.visibleBoatIds.has(b.id)).length;
+
+      if (cntEl) cntEl.textContent = `${visibleCnt} / ${total}艇`;
+      if (allChk) {
+        allChk.disabled = (total === 0);
+        allChk.checked = (total === 0 || visibleCnt === total);
+      }
+
+      const leader = findPotentialLeader();
+      if (leaderEl) {
+        leaderEl.textContent = leader ? `${leader.sail} (${leader.sog.toFixed(1)}kt)` : '---';
+      }
+
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (emptyEl) emptyEl.style.display = total === 0 ? 'flex' : 'none';
+
+      state.liveBoats.forEach(b => {
+        const checked = state.visibleBoatIds.has(b.id);
+        const row = document.createElement('div');
+        row.className = 'live-boat-row';
+        row.innerHTML = `
+          <label class="live-boat-left" style="cursor:pointer;">
+            <input type="checkbox" class="boat-chk" data-boat-toggle="${b.id}" ${checked ? 'checked' : ''} />
+            <span class="boat-dot" style="background:${b.color};"></span>
+            <span class="live-boat-name">${b.sail} / ${b.name}</span>
+          </label>
+          <span class="live-boat-metrics">${b.sog.toFixed(1)}kt / ${String(Math.round(b.cog)).padStart(3, '0')}°</span>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function findPotentialLeader() {
+      const windRad = state.baseWindDir * Math.PI / 180;
+      const ux = Math.sin(windRad);
+      const uy = Math.cos(windRad);
+      let best = null, bestProj = -Infinity;
+      state.liveBoats.forEach(b => {
+        if (!state.visibleBoatIds.has(b.id)) return;
+        const proj = b.x * ux + b.y * uy;
+        if (proj > bestProj) {
+          bestProj = proj;
+          best = { ...b, proj };
+        }
+      });
+      return best;
+    }
+
+    function calcStartLineBias() {
+      const pin = state.marks.Pin;
+      const rc  = state.marks.RC;
+      if (!pin.active || !rc.active) return { text: 'マーク未設置', deg: 0 };
+      const dx = rc.x - pin.x;
+      const dy = rc.y - pin.y;
+      if (Math.hypot(dx, dy) < 1) return { text: 'スクエア (0.0°)', deg: 0 };
+      // Pin->RC の法線（風上向き）と基準風軸の差
+      const lineBearing = normDeg(Math.atan2(dx, dy) * 180 / Math.PI);
+      const perpUpwind  = normDeg(lineBearing - 90);
+      const diff = angleDiffDeg(state.baseWindDir, perpUpwind);
+      if (Math.abs(diff) < 1.0) return { text: `スクエア (${diff.toFixed(1)}°)`, deg: diff };
+      return diff > 0
+        ? { text: `RC有利 (+${diff.toFixed(1)}°)`, deg: diff }
+        : { text: `Pin有利 (${diff.toFixed(1)}°)`, deg: diff };
+    }
+
+    function updateHeader() {
+      const windTxt = `${String(Math.round(state.baseWindDir)).padStart(3, '0')}° (${degToCompass(state.baseWindDir)})`;
+      const bias = calcStartLineBias();
+      const hw = document.getElementById('hdr-wind');
+      const hb = document.getElementById('hdr-bias');
+      const ht = document.getElementById('hdr-tack');
+      const sw = document.getElementById('sum-base-wind');
+      const cw = document.getElementById('cfg-wind-val');
+      const ct = document.getElementById('cfg-tack-val');
+
+      if (hw) hw.textContent = windTxt;
+      if (hb) hb.textContent = bias.text;
+      if (ht) ht.textContent = `${state.baseTackAngle}°`;
+      if (sw) sw.textContent = `${String(Math.round(state.baseWindDir)).padStart(3, '0')}°`;
+      if (cw) cw.textContent = windTxt;
+      if (ct) ct.textContent = `${state.baseTackAngle}°`;
+    }
+
+    function updateLegendUI() {
+      const title = document.getElementById('legend-title');
+      const bar   = document.getElementById('legend-bar');
+      const lbls  = document.getElementById('legend-labels');
+      if (!title || !bar || !lbls) return;
+
+      if (state.colorMode === 'sog') {
+        title.textContent = '対地艇速（SOG・ノット）';
+        bar.className = 'legend-bar sog';
+        lbls.innerHTML = '<span style="color:#60a5fa;">1.5kt</span><span style="color:var(--green);">3.5kt</span><span style="color:var(--red);">5.5kt+</span>';
+      } else if (state.colorMode === 'boat') {
+        title.textContent = '各艇固有カラー表示';
+        bar.className = 'legend-bar boat';
+        lbls.innerHTML = '<span style="color:var(--text-sub);">ロガー／名簿色</span><span style="color:var(--accent);">識別優先</span>';
+      } else {
+        title.textContent = '理想針路からの偏差（上マーク方向が +）';
+        bar.className = 'legend-bar';
+        lbls.innerHTML = '<span style="color:var(--red);">-12° ヘダー</span><span style="color:var(--text-sub);">±0° 基準</span><span style="color:var(--green);">+12° リフト</span>';
+      }
+    }
+
+    /* ============================================================
+       ズーム・フィット・スケールバー
+       ============================================================ */
+    function fitCourseToView() {
+      const pts = [];
+      MARK_ORDER.forEach(id => {
+        if (state.marks[id].active) pts.push({ x: state.marks[id].x, y: state.marks[id].y });
+      });
+      state.liveBoats.forEach(b => {
+        if (state.visibleBoatIds.has(b.id)) pts.push({ x: b.x, y: b.y });
+      });
+
+      if (pts.length === 0) {
+        // マークも艇も未表示のデフォルト全体ビュー
+        state.camX = 0;
+        state.camY = 160;
+        state.zoom = 1.0;
+        updateZoomUI();
+        renderMap();
+        return;
+      }
+
+      if (pts.length === 1) {
+        state.camX = pts[0].x;
+        state.camY = pts[0].y;
+        state.zoom = 1.4;
+        updateZoomUI();
+        renderMap();
+        return;
+      }
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      });
+      const spanX = Math.max(80, maxX - minX);
+      const spanY = Math.max(80, maxY - minY);
+      state.camX = (minX + maxX) * 0.5;
+      state.camY = (minY + maxY) * 0.5;
+
+      const zx = (seaW * 0.72) / (spanX * state.basePixelsPerMeter);
+      const zy = (seaH * 0.72) / (spanY * state.basePixelsPerMeter);
+      state.zoom = clamp(Math.min(zx, zy), state.minZoom, state.maxZoom);
+      updateZoomUI();
+      renderMap();
+    }
+
+    function setZoomCentered(nextZoom, pivotSx = seaW * 0.5, pivotSy = seaH * 0.5) {
+      const clamped = clamp(nextZoom, state.minZoom, state.maxZoom);
+      const before = screenToWorld(pivotSx, pivotSy);
+      state.zoom = clamped;
+      const after = screenToWorld(pivotSx, pivotSy);
+      state.camX += (before.wx - after.wx);
+      state.camY += (before.wy - after.wy);
+      updateZoomUI();
+      renderMap();
+    }
+
+    function updateZoomUI() {
+      const lbl = document.getElementById('zoom-label');
+      if (lbl) {
+        lbl.textContent = state.zoom >= 10
+          ? `${Math.round(state.zoom)}x`
+          : (state.zoom < 0.1 ? `${state.zoom.toFixed(2)}x` : `${state.zoom.toFixed(1)}x`);
+      }
+
+      // スケールバー計算
+      const ppm = getPixelsPerMeter();
+      const targetPx = 74;
+      const rawMeters = targetPx / ppm;
+      const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+      let best = steps[steps.length - 1];
+      for (const s of steps) {
+        if (s >= rawMeters * 0.65) { best = s; break; }
+      }
+      const barW = clamp(Math.round(best * ppm), 28, 120);
+      const st = document.getElementById('scale-text');
+      const sb = document.getElementById('scale-bar-line');
+      if (st) st.textContent = best >= 1000 ? `${best / 1000}km` : `${best}m`;
+      if (sb) sb.style.width = `${barW}px`;
+    }
+
+    /* ============================================================
+       国土地理院 ダーク地図タイル描画（広域縮小〜100倍拡大対応）
+       ============================================================ */
+    function lonToTileX(lon, z) { return (lon + 180) / 360 * Math.pow(2, z); }
+    function latToTileY(lat, z) {
+      const rad = lat * Math.PI / 180;
+      return (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * Math.pow(2, z);
+    }
+    function tileXToLon(x, z) { return x / Math.pow(2, z) * 360 - 180; }
+    function tileYToLat(y, z) {
+      const n = Math.PI - 2 * Math.PI * y / Math.pow(2, z);
+      return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    }
+
+    function getCachedTile(z, x, y) {
+      const key = `${z}/${x}/${y}`;
+      let entry = tileCache.get(key);
+      if (entry) return entry;
+
+      if (tileCache.size >= MAX_TILE_CACHE) {
+        const oldestKey = tileCache.keys().next().value;
+        tileCache.delete(oldestKey);
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      entry = { img, loaded: false, failed: false };
+      img.onload = () => { entry.loaded = true; renderMap(); };
+      img.onerror = () => { entry.failed = true; };
+      img.src = DARK_TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+      tileCache.set(key, entry);
+      return entry;
+    }
+
+    function drawDarkMapTiles() {
+      if (!state.showDarkMap) return;
+      const ppm = getPixelsPerMeter();
+      const metersPerPx = 1 / ppm;
+      const earthCirc = 40075016.686 * Math.cos(ORIGIN_LAT * Math.PI / 180);
+      const rawZ = Math.log2(earthCirc / (256 * metersPerPx));
+      const z = clamp(Math.round(rawZ), 5, 18); // 地理院淡色地図はz5〜18
+
+      const tl = screenToWorld(0, 0);
+      const br = screenToWorld(seaW, seaH);
+      const tlLL = localToLatLon(tl.wx, tl.wy);
+      const brLL = localToLatLon(br.wx, br.wy);
+
+      const minTx = Math.floor(lonToTileX(Math.min(tlLL.lon, brLL.lon), z));
+      const maxTx = Math.floor(lonToTileX(Math.max(tlLL.lon, brLL.lon), z));
+      const minTy = Math.floor(latToTileY(Math.max(tlLL.lat, brLL.lat), z));
+      const maxTy = Math.floor(latToTileY(Math.min(tlLL.lat, brLL.lat), z));
+      const maxIndex = Math.pow(2, z) - 1;
+
+      // 過剰描画防止
+      if ((maxTx - minTx + 1) * (maxTy - minTy + 1) > 64) return;
+
+      seaCtx.save();
+      seaCtx.filter = 'invert(92%) hue-rotate(188deg) saturate(1.25) brightness(0.62) contrast(1.08)';
+      seaCtx.globalAlpha = 0.85;
+
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        if (tx < 0 || tx > maxIndex) continue;
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          if (ty < 0 || ty > maxIndex) continue;
+          const entry = getCachedTile(z, tx, ty);
+          if (!entry.loaded) continue;
+
+          const latN = tileYToLat(ty, z);
+          const latS = tileYToLat(ty + 1, z);
+          const lonW = tileXToLon(tx, z);
+          const lonE = tileXToLon(tx + 1, z);
+
+          const pNW = worldToScreen((lonW - ORIGIN_LON) * METERS_PER_LON, (latN - ORIGIN_LAT) * METERS_PER_LAT);
+          const pSE = worldToScreen((lonE - ORIGIN_LON) * METERS_PER_LON, (latS - ORIGIN_LAT) * METERS_PER_LAT);
+          const w = pSE.sx - pNW.sx;
+          const h = pSE.sy - pNW.sy;
+          if (w > 1 && h > 1) {
+            seaCtx.drawImage(entry.img, pNW.sx, pNW.sy, w + 0.6, h + 0.6);
+          }
+        }
+      }
+      seaCtx.restore();
+    }
+
+    /* ============================================================
+       海面キャンバス描画（グリッド・レイライン・マーク・艇・ポテンシャルライン）
+       ============================================================ */
+    function drawGrid() {
+      if (!state.showGrid) return;
+      const ppm = getPixelsPerMeter();
+      const targetPx = 85;
+      const rawStep = targetPx / ppm;
+      const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 25000];
+      let step = steps[steps.length - 1];
+      for (const s of steps) { if (s >= rawStep) { step = s; break; } }
+
+      const tl = screenToWorld(0, 0);
+      const br = screenToWorld(seaW, seaH);
+      const startX = Math.floor(Math.min(tl.wx, br.wx) / step) * step;
+      const endX   = Math.ceil(Math.max(tl.wx, br.wx) / step) * step;
+      const startY = Math.floor(Math.min(tl.wy, br.wy) / step) * step;
+      const endY   = Math.ceil(Math.max(tl.wy, br.wy) / step) * step;
+
+      seaCtx.save();
+      seaCtx.strokeStyle = 'rgba(56, 189, 248, 0.13)';
+      seaCtx.lineWidth = 1;
+      seaCtx.beginPath();
+      for (let x = startX; x <= endX; x += step) {
+        const s = worldToScreen(x, 0).sx;
+        seaCtx.moveTo(s, 0);
+        seaCtx.lineTo(s, seaH);
+      }
+      for (let y = startY; y <= endY; y += step) {
+        const s = worldToScreen(0, y).sy;
+        seaCtx.moveTo(0, s);
+        seaCtx.lineTo(seaW, s);
+      }
+      seaCtx.stroke();
+      seaCtx.restore();
+    }
+
+    function drawWindAxisIndicator() {
+      const windRad = state.baseWindDir * Math.PI / 180;
+      const cx = seaW - 32;
+      const cy = 84;
+      seaCtx.save();
+      seaCtx.translate(cx, cy);
+      seaCtx.fillStyle = 'rgba(9, 23, 43, 0.85)';
+      seaCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      seaCtx.lineWidth = 1.2;
+      seaCtx.beginPath();
+      seaCtx.arc(0, 0, 21, 0, Math.PI * 2);
+      seaCtx.fill();
+      seaCtx.stroke();
+
+      // 風が吹いてくる方向から下る矢印
+      seaCtx.rotate(windRad + Math.PI);
+      seaCtx.strokeStyle = '#38bdf8';
+      seaCtx.fillStyle = '#38bdf8';
+      seaCtx.lineWidth = 2.2;
+      seaCtx.beginPath();
+      seaCtx.moveTo(0, -12);
+      seaCtx.lineTo(0, 10);
+      seaCtx.stroke();
+      seaCtx.beginPath();
+      seaCtx.moveTo(0, 13);
+      seaCtx.lineTo(-5, 5);
+      seaCtx.lineTo(5, 5);
+      seaCtx.closePath();
+      seaCtx.fill();
+      seaCtx.restore();
+    }
+
+    function drawCourseLinesAndMarks() {
+      const pin = state.marks.Pin;
+      const rc  = state.marks.RC;
+      const m1  = state.marks.M1;
+      const fp  = state.marks.FP;
+      const fb  = state.marks.FB;
+
+      // スタートライン (Pin - RC)
+      if (pin.active && rc.active) {
+        const p1 = worldToScreen(pin.x, pin.y);
+        const p2 = worldToScreen(rc.x, rc.y);
+        seaCtx.save();
+        seaCtx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+        seaCtx.lineWidth = 2.4;
+        seaCtx.setLineDash([7, 5]);
+        seaCtx.beginPath();
+        seaCtx.moveTo(p1.sx, p1.sy);
+        seaCtx.lineTo(p2.sx, p2.sy);
+        seaCtx.stroke();
+        seaCtx.restore();
+      }
+
+      // フィニッシュライン (FP - FB)
+      if (fp.active && fb.active) {
+        const p1 = worldToScreen(fp.x, fp.y);
+        const p2 = worldToScreen(fb.x, fb.y);
+        seaCtx.save();
+        seaCtx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+        seaCtx.lineWidth = 2.2;
+        seaCtx.setLineDash([6, 4]);
+        seaCtx.beginPath();
+        seaCtx.moveTo(p1.sx, p1.sy);
+        seaCtx.lineTo(p2.sx, p2.sy);
+        seaCtx.stroke();
+        seaCtx.restore();
+      }
+
+      // レイライン (M1が設置ONのとき基準風軸±タック角で風下側へ延ばす)
+      if (state.showLaylines && m1.active) {
+        const lenM = 550;
+        const downDir1 = normDeg(state.baseWindDir + 180 - state.baseTackAngle) * Math.PI / 180;
+        const downDir2 = normDeg(state.baseWindDir + 180 + state.baseTackAngle) * Math.PI / 180;
+        const pm = worldToScreen(m1.x, m1.y);
+        const pe1 = worldToScreen(m1.x + Math.sin(downDir1) * lenM, m1.y + Math.cos(downDir1) * lenM);
+        const pe2 = worldToScreen(m1.x + Math.sin(downDir2) * lenM, m1.y + Math.cos(downDir2) * lenM);
+
+        seaCtx.save();
+        seaCtx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
+        seaCtx.lineWidth = 1.6;
+        seaCtx.setLineDash([8, 6]);
+        seaCtx.beginPath();
+        seaCtx.moveTo(pm.sx, pm.sy); seaCtx.lineTo(pe1.sx, pe1.sy);
+        seaCtx.moveTo(pm.sx, pm.sy); seaCtx.lineTo(pe2.sx, pe2.sy);
+        seaCtx.stroke();
+        seaCtx.restore();
+      }
+
+      // 設置ONのマークのみ描画（手動ドラッグ移動は無効）
+      MARK_ORDER.forEach(id => {
+        const m = state.marks[id];
+        if (!m.active) return;
+        const p = worldToScreen(m.x, m.y);
+        seaCtx.save();
+        seaCtx.fillStyle = m.color;
+        seaCtx.strokeStyle = '#ffffff';
+        seaCtx.lineWidth = 2;
+
+        if (m.shape === 'square') {
+          seaCtx.beginPath();
+          seaCtx.rect(p.sx - 7, p.sy - 7, 14, 14);
+          seaCtx.fill();
+          seaCtx.stroke();
+        } else {
+          seaCtx.beginPath();
+          seaCtx.arc(p.sx, p.sy, 7.5, 0, Math.PI * 2);
+          seaCtx.fill();
+          seaCtx.stroke();
+        }
+
+        seaCtx.font = '800 11px sans-serif';
+        seaCtx.textAlign = 'center';
+        seaCtx.fillStyle = '#ffffff';
+        seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.9)';
+        seaCtx.lineWidth = 3;
+        seaCtx.strokeText(m.label, p.sx, p.sy - 12);
+        seaCtx.fillText(m.label, p.sx, p.sy - 12);
+        seaCtx.restore();
+      });
+    }
+
+    function colorForTrailSegment(pt, boatColor) {
+      if (state.colorMode === 'boat') return boatColor;
+      if (state.colorMode === 'sog') {
+        const r = clamp((pt.sog - 1.5) / 4.0, 0, 1);
+        const hue = 215 - r * 215; // 青 -> 緑 -> 赤
+        return `hsl(${hue}, 88%, 62%)`;
+      }
+      const dev = clamp(computeAxisDeviation(pt.cog), -12, 12);
+      const r = (dev + 12) / 24;
+      const hue = r * 145; // 赤(ヘダー) -> 黄 -> 緑(リフト)
+      return `hsl(${hue}, 85%, 60%)`;
+    }
+
+    function drawBoatsAndTrails() {
+      const now = Date.now();
+      const maxAgeMs = state.trailDurationSec === 'all' ? Infinity : Number(state.trailDurationSec) * 1000;
+
+      // 1位ポテンシャルライン（風軸直交）
+      if (state.showPotentialLine) {
+        const leader = findPotentialLeader();
+        if (leader) {
+          const perpRad = normDeg(state.baseWindDir + 90) * Math.PI / 180;
+          const span = 800;
+          const p1 = worldToScreen(leader.x - Math.sin(perpRad) * span, leader.y - Math.cos(perpRad) * span);
+          const p2 = worldToScreen(leader.x + Math.sin(perpRad) * span, leader.y + Math.cos(perpRad) * span);
+          seaCtx.save();
+          seaCtx.strokeStyle = 'rgba(250, 204, 21, 0.52)';
+          seaCtx.lineWidth = 1.6;
+          seaCtx.setLineDash([5, 5]);
+          seaCtx.beginPath();
+          seaCtx.moveTo(p1.sx, p1.sy);
+          seaCtx.lineTo(p2.sx, p2.sy);
+          seaCtx.stroke();
+          seaCtx.restore();
+        }
+      }
+
+      state.liveBoats.forEach(b => {
+        if (!state.visibleBoatIds.has(b.id)) return;
+        const tr = state.liveTrails[b.id] || [];
+
+        // 航跡描画
+        if (tr.length >= 2) {
+          seaCtx.save();
+          seaCtx.lineWidth = 2.6;
+          seaCtx.lineCap = 'round';
+          for (let i = 1; i < tr.length; i++) {
+            const p0 = tr[i - 1], p1 = tr[i];
+            if (now - p1.t > maxAgeMs) continue;
+            const s0 = worldToScreen(p0.x, p0.y);
+            const s1 = worldToScreen(p1.x, p1.y);
+            seaCtx.strokeStyle = colorForTrailSegment(p1, b.color);
+            seaCtx.beginPath();
+            seaCtx.moveTo(s0.sx, s0.sy);
+            seaCtx.lineTo(s1.sx, s1.sy);
+            seaCtx.stroke();
+          }
+          seaCtx.restore();
+        }
+
+        // 艇アイコン（三角形＋セール番号）
+        const p = worldToScreen(b.x, b.y);
+        seaCtx.save();
+        seaCtx.translate(p.sx, p.sy);
+        seaCtx.rotate(b.cog * Math.PI / 180);
+        seaCtx.fillStyle = b.color;
+        seaCtx.strokeStyle = '#ffffff';
+        seaCtx.lineWidth = 1.8;
+        seaCtx.beginPath();
+        seaCtx.moveTo(0, -10);
+        seaCtx.lineTo(6.5, 8);
+        seaCtx.lineTo(0, 4.5);
+        seaCtx.lineTo(-6.5, 8);
+        seaCtx.closePath();
+        seaCtx.fill();
+        seaCtx.stroke();
+        seaCtx.restore();
+
+        seaCtx.save();
+        seaCtx.font = '800 10.5px sans-serif';
+        seaCtx.textAlign = 'center';
+        seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.92)';
+        seaCtx.lineWidth = 3;
+        const lbl = `${b.sail} ${b.sog.toFixed(1)}kt`;
+        seaCtx.strokeText(lbl, p.sx, p.sy + 21);
+        seaCtx.fillStyle = '#f8fafc';
+        seaCtx.fillText(lbl, p.sx, p.sy + 21);
+        seaCtx.restore();
+      });
+    }
+
+    function renderMap() {
+      seaCtx.clearRect(0, 0, seaW, seaH);
+      drawDarkMapTiles();
+      drawGrid();
+      drawCourseLinesAndMarks();
+      drawBoatsAndTrails();
+      drawWindAxisIndicator();
+    }
+
+    function renderShiftGraph() {
+      shiftCtx.clearRect(0, 0, shiftW, shiftH);
+      const midY = shiftH * 0.5;
+      shiftCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      shiftCtx.lineWidth = 1;
+      shiftCtx.beginPath();
+      shiftCtx.moveTo(0, midY);
+      shiftCtx.lineTo(shiftW, midY);
+      shiftCtx.stroke();
+
+      if (state.shiftHistory.length < 2) {
+        shiftCtx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        shiftCtx.font = '700 10px sans-serif';
+        shiftCtx.textAlign = 'center';
+        shiftCtx.fillText('風シフト履歴グラフ（OP艇ロガー受信後に自動描画）', shiftW * 0.5, midY + 3.5);
+        return;
+      }
+
+      const drawSeries = (key, color) => {
+        shiftCtx.strokeStyle = color;
+        shiftCtx.lineWidth = 1.6;
+        shiftCtx.beginPath();
+        state.shiftHistory.forEach((pt, i) => {
+          const x = (i / (state.shiftHistory.length - 1)) * shiftW;
+          const y = midY - clamp(pt[key], -15, 15) / 15 * (shiftH * 0.42);
+          if (i === 0) shiftCtx.moveTo(x, y);
+          else shiftCtx.lineTo(x, y);
+        });
+        shiftCtx.stroke();
+      };
+      drawSeries('left', '#38bdf8');
+      drawSeries('right', '#34d399');
+    }
+
+    /* ============================================================
+       ログ保存（ローカル保存・未接続時でも現設定＆マークで保存可能）
+       ============================================================ */
+    function saveCurrentSession() {
+      try {
+        const raw = localStorage.getItem(SAVED_SESSIONS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const label = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())} (${state.appMode})`;
+        const session = {
+          id: `sess_${Date.now()}`,
+          title: label,
+          savedAt: Date.now(),
+          appMode: state.appMode,
+          baseWindDir: state.baseWindDir,
+          baseTackAngle: state.baseTackAngle,
+          marks: JSON.parse(JSON.stringify(state.marks)),
+          boats: state.liveBoats,
+          trails: state.liveTrails
+        };
+        list.unshift(session);
+        localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(list.slice(0, 30)));
+        showToast(`ログを保存しました（${label}）`);
+      } catch (e) {
+        showToast('ログ保存に失敗しました（ブラウザのストレージ制限を確認してください）');
+      }
+    }
+
+    /* ============================================================
+       設定UIの初期値同期（タブ1とタブ3の連動含む）
+       ============================================================ */
+    function applyAllSettingsToUI() {
+      const cloudInp = document.getElementById('cloud-db-url-input');
+      if (cloudInp) cloudInp.value = state.cloudDbUrl;
+
+      const bowInp = document.getElementById('bow-offset-input');
+      const bowBadge = document.getElementById('bow-offset-badge');
+      if (bowInp) bowInp.value = state.bowOffsetM.toFixed(1);
+      if (bowBadge) bowBadge.textContent = `${state.bowOffsetM.toFixed(1)}m 補正`;
+      document.querySelectorAll('#bow-preset-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.bow) - state.bowOffsetM) < 0.05);
+      });
+
+      document.querySelectorAll('#timer-min-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.tmin) === state.startTimerBaseMin);
+      });
+      const tSecInp = document.getElementById('timer-free-sec-input');
+      if (tSecInp) tSecInp.value = String(state.startTimerFreeSec);
+      document.querySelectorAll('#timer-sec-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.tsec) === state.startTimerFreeSec);
+      });
+
+      document.querySelectorAll('#recall-rule-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.rrule === state.recallRule);
+      });
+      const rBadge = document.getElementById('recall-rule-badge');
+      if (rBadge) rBadge.textContent = RECALL_BADGES[state.recallRule] || state.recallRule;
+
+      syncAccelSettingsUI();
+
+      document.querySelectorAll('#trail-range-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', String(b.dataset.trail) === String(state.trailDurationSec));
+      });
+      const trBadge = document.getElementById('trail-badge');
+      if (trBadge) trBadge.textContent = state.trailDurationSec === 'all' ? '全表示' : `直近 ${state.trailDurationSec}s`;
+
+      const wSlider = document.getElementById('wind-dir-slider');
+      const tSlider = document.getElementById('tack-angle-slider');
+      if (wSlider) wSlider.value = String(Math.round(state.baseWindDir));
+      if (tSlider) tSlider.value = String(Math.round(state.baseTackAngle));
+
+      const optDark = document.getElementById('opt-dark-map');
+      const optLay  = document.getElementById('opt-laylines');
+      const optGrid = document.getElementById('opt-grid');
+      const optPot  = document.getElementById('toggle-potential-line-chk');
+      const darkBtn = document.getElementById('dark-map-btn');
+      const attrib  = document.getElementById('map-attrib');
+
+      if (optDark) optDark.checked = state.showDarkMap;
+      if (optLay)  optLay.checked  = state.showLaylines;
+      if (optGrid) optGrid.checked = state.showGrid;
+      if (optPot)  optPot.checked  = state.showPotentialLine;
+      if (darkBtn) darkBtn.classList.toggle('active', state.showDarkMap);
+      if (attrib)  attrib.classList.toggle('show', state.showDarkMap);
+
+      syncModeButtonsUI();
+      updateCountdownUI();
+      updateLegendUI();
+      updateHeader();
+      updateWifiBadgeUI();
+    }
+
+    function syncAccelSettingsUI() {
+      const m = state.startAccelMethod;
+      const w = state.startAccelWindowSec;
+      const badgeTxt = m === 'target' ? `① 目標到達 (${w}s)` : `② 頭打ち (${w}s)`;
+
+      ['live-accel-win-title', 'cfg-accel-win-title'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(w);
+      });
+      ['live-accel-badge', 'accel-ref-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = badgeTxt;
+      });
+      ['live-accel-method-row', 'accel-method-row'].forEach(rowId => {
+        document.querySelectorAll(`#${rowId} .chip-btn`).forEach(b => {
+          b.classList.toggle('active', b.dataset.amethod === m);
+        });
+      });
+      ['live-accel-win-row', 'accel-win-row'].forEach(rowId => {
+        document.querySelectorAll(`#${rowId} .chip-btn`).forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.awin) === w);
+        });
+      });
+      ['live-accel-win-input', 'accel-win-input'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = String(w);
+      });
+
+      const targetPanel = document.getElementById('accel-target-panel');
+      if (targetPanel) targetPanel.style.display = (m === 'target') ? 'flex' : 'none';
+      document.querySelectorAll('#target-sog-mode-row .chip-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.smode === state.targetSogMode);
+      });
+      const manualRow = document.getElementById('target-sog-manual-row');
+      if (manualRow) manualRow.style.display = (state.targetSogMode === 'manual') ? 'flex' : 'none';
+      const sogInp = document.getElementById('target-sog-input');
+      if (sogInp && document.activeElement !== sogInp) sogInp.value = state.manualTargetSog.toFixed(1);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === `tab-${tabName}`));
     }
 
     function setPanelOpen(open) {
@@ -1384,41 +3225,247 @@
     function resizeCanvases() {
       const stage = document.getElementById('map-stage');
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      seaW = Math.max(1, stage.clientWidth); seaH = Math.max(1, stage.clientHeight);
-      seaCanvas.width = Math.round(seaW * dpr); seaCanvas.height = Math.round(seaH * dpr);
+      seaW = Math.max(1, stage.clientWidth);
+      seaH = Math.max(1, stage.clientHeight);
+      seaCanvas.width  = Math.round(seaW * dpr);
+      seaCanvas.height = Math.round(seaH * dpr);
       seaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       const r = shiftCanvas.getBoundingClientRect();
-      shiftW = Math.max(1, Math.round(r.width || 200)); shiftH = Math.max(1, Math.round(r.height || 28));
-      shiftCanvas.width = Math.round(shiftW * dpr); shiftCanvas.height = Math.round(shiftH * dpr);
+      shiftW = Math.max(1, Math.round(r.width || 200));
+      shiftH = Math.max(1, Math.round(r.height || 28));
+      shiftCanvas.width  = Math.round(shiftW * dpr);
+      shiftCanvas.height = Math.round(shiftH * dpr);
       shiftCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      updateZoomUI(); renderMap(); renderShiftGraph();
+
+      updateZoomUI();
+      renderMap();
+      renderShiftGraph();
     }
 
+    /* ============================================================
+       キャンバス操作（パン＆ズームのみ・マーク手動ドラッグは無効）
+       ============================================================ */
+    function bindCanvasGestures() {
+      let dragging = false;
+      let lastX = 0, lastY = 0;
+      const pointers = new Map();
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+
+      seaCanvas.addEventListener('pointerdown', e => {
+        seaCanvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          seaCanvas.classList.add('dragging');
+        } else if (pointers.size === 2) {
+          dragging = false;
+          const pts = Array.from(pointers.values());
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          pinchStartZoom = state.zoom;
+        }
+      });
+
+      seaCanvas.addEventListener('pointermove', e => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const rect = seaCanvas.getBoundingClientRect();
+          const midX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+          const midY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+          if (pinchStartDist > 5) {
+            setZoomCentered(pinchStartZoom * (dist / pinchStartDist), midX, midY);
+          }
+          return;
+        }
+
+        if (dragging) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          const ppm = getPixelsPerMeter();
+          state.camX -= dx / ppm;
+          state.camY += dy / ppm;
+          renderMap();
+        }
+      });
+
+      const endPointer = e => {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 0) {
+          dragging = false;
+          seaCanvas.classList.remove('dragging');
+        } else if (pointers.size === 1) {
+          const pt = Array.from(pointers.values())[0];
+          dragging = true;
+          lastX = pt.x;
+          lastY = pt.y;
+        }
+      };
+      seaCanvas.addEventListener('pointerup', endPointer);
+      seaCanvas.addEventListener('pointercancel', endPointer);
+
+      seaCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const rect = seaCanvas.getBoundingClientRect();
+        const factor = e.deltaY < 0 ? 1.18 : (1 / 1.18);
+        setZoomCentered(state.zoom * factor, e.clientX - rect.left, e.clientY - rect.top);
+      }, { passive: false });
+    }
+
+    /* ============================================================
+       イベントバインド
+       ============================================================ */
     function bindEvents() {
+      // サイドパネル開閉・タブ切替
       document.getElementById('panel-toggle-btn').addEventListener('click', () => setPanelOpen(!state.panelOpen));
       document.getElementById('tab-close-btn').addEventListener('click', () => setPanelOpen(false));
       document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // マップ左上：走り / スタート / レース（※「走り」は終了と同一動作）
+      document.querySelectorAll('#app-mode-group .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => setAppMode(btn.dataset.appmode));
+      });
+
+      // 右パネル・ライブタブ：スタート / レース / ■ 終了
+      document.querySelectorAll('#live-mode-group .live-mode-btn[data-livemode]').forEach(btn => {
+        btn.addEventListener('click', () => setAppMode(btn.dataset.livemode));
+      });
+
+      // 全「■ 終了」ボタンを共通処理へ接続
+      ['hud-mode-end', 'live-mode-end-btn', 'live-cd-end', 'panel-mode-end'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => endStartOrRaceMode(true));
+      });
+
+      // 全「▶ スタート」「↺ リセット」「🔕 消音」ボタンを共通処理へ接続
+      ['hud-cd-toggle', 'live-cd-toggle', 'panel-cd-toggle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', toggleCountdown);
+      });
+      ['hud-cd-reset', 'live-cd-reset', 'panel-cd-reset'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', resetCountdown);
+      });
+      ['hud-cd-sound', 'live-cd-sound', 'panel-cd-sound'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', cycleSoundMode);
+      });
+
+      // ライブタブ「秒数変更」ボタン -> 風・設定タブのタイマー設定へ移動
+      document.getElementById('live-cd-goto-settings').addEventListener('click', () => {
+        switchTab('settings');
+        const el = document.getElementById('timer-min-row');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      // カラーモード切替
+      document.querySelectorAll('#color-mode-group .seg-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === `tab-${btn.dataset.tab}`));
+          state.colorMode = btn.dataset.cmode;
+          document.querySelectorAll('#color-mode-group .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateLegendUI();
+          renderMap();
         });
       });
 
-      // 接続ステータスバッジタップでクラウド設定確認または再接続
+      // 全画面・ダーク地図切替・ズーム
+      document.getElementById('fullscreen-btn').addEventListener('click', () => {
+        state.fullscreenMap = !state.fullscreenMap;
+        document.getElementById('app-shell').classList.toggle('fullscreen-map', state.fullscreenMap);
+        document.getElementById('fullscreen-btn').textContent = state.fullscreenMap ? '✕ 通常表示' : '⛶ 全画面';
+        setTimeout(resizeCanvases, 30);
+      });
+
+      const toggleDarkMap = checked => {
+        state.showDarkMap = checked;
+        document.getElementById('dark-map-btn').classList.toggle('active', checked);
+        document.getElementById('opt-dark-map').checked = checked;
+        document.getElementById('map-attrib').classList.toggle('show', checked);
+        saveSharedConfig();
+        renderMap();
+      };
+      document.getElementById('dark-map-btn').addEventListener('click', () => toggleDarkMap(!state.showDarkMap));
+      document.getElementById('opt-dark-map').addEventListener('change', e => toggleDarkMap(e.target.checked));
+
+      document.getElementById('zoom-in-btn').addEventListener('click', () => setZoomCentered(state.zoom * 1.35));
+      document.getElementById('zoom-out-btn').addEventListener('click', () => setZoomCentered(state.zoom / 1.35));
+      document.getElementById('zoom-fit-btn').addEventListener('click', fitCourseToView);
+
+      // ライブ艇表示フィルタ
+      document.getElementById('toggle-all-boats-chk').addEventListener('change', e => {
+        if (e.target.checked) {
+          state.liveBoats.forEach(b => state.visibleBoatIds.add(b.id));
+        } else {
+          state.visibleBoatIds.clear();
+        }
+        renderLiveBoatsList();
+        renderMap();
+      });
+
+      document.getElementById('live-boats-list').addEventListener('change', e => {
+        const chk = e.target.closest('[data-boat-toggle]');
+        if (!chk) return;
+        const id = chk.dataset.boatToggle;
+        if (chk.checked) state.visibleBoatIds.add(id);
+        else state.visibleBoatIds.delete(id);
+        renderLiveBoatsList();
+        renderMap();
+      });
+
+      document.getElementById('toggle-potential-line-chk').addEventListener('change', e => {
+        state.showPotentialLine = e.target.checked;
+        saveSharedConfig();
+        renderMap();
+      });
+
+      // マーク設置・削除・親機切替（イベント委譲）
+      document.getElementById('marks-list').addEventListener('click', e => {
+        const pBtn = e.target.closest('[data-mark-parent]');
+        if (pBtn) {
+          const mid = pBtn.dataset.markParent;
+          const pid = pBtn.dataset.parentId;
+          if (state.marks[mid]) {
+            state.marks[mid].sourceId = pid;
+            saveSharedConfig();
+            renderMarksPanel();
+          }
+          return;
+        }
+        const aBtn = e.target.closest('[data-mark-action]');
+        if (aBtn) {
+          const mid = aBtn.dataset.markAction;
+          const m = state.marks[mid];
+          if (!m) return;
+          if (m.active && m.ok) deleteMark(mid);
+          else startMark5SecPlacement(mid);
+        }
+      });
+
+      document.getElementById('reset-marks-btn').addEventListener('click', resetAllMarks);
+
+      // 接続バッジ・クラウドURL設定
       document.getElementById('wifi-mini-badge').addEventListener('click', () => {
         if (!state.cloudDbUrl) {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'settings'));
-          document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === 'tab-settings'));
+          switchTab('settings');
           const inp = document.getElementById('cloud-db-url-input');
           if (inp) inp.focus();
           showToast('クラウド中継URLを入力するとテザリング経由で全RIB＆陸上と同期できます');
           return;
         }
         pollParentGatewayOnce();
-        showToast('クラウド中継との接続を再確認中...');
+        showToast('クラウド中継との接続を再確認しています...');
       });
 
-      // クラウド中継URL保存＆解除
       document.getElementById('cloud-save-btn').addEventListener('click', () => {
         const inp = document.getElementById('cloud-db-url-input');
         const val = (inp ? inp.value : '').trim().replace(/\/+$/, '');
@@ -1449,13 +3496,171 @@
         showToast('クラウド中継を解除しました');
       });
 
-      document.getElementById('fullscreen-btn').addEventListener('click', () => {
-// ... existing code ... -->
-      const resetCd = () => {
-        state.cdRunning = false; state.cdEndEpochMs = null; state.cdLastWholeSec = null;
-        state.cdRemainingSec = state.startTimerBaseMin * 60 + state.startTimerFreeSec;
-        updateCountdownUI();
+      // バウ距離設定
+      const setBowOffset = val => {
+        state.bowOffsetM = clamp(Number(val) || 0, 0, 10);
+        applyAllSettingsToUI();
+        saveSharedConfig();
+      };
+      document.getElementById('bow-offset-input').addEventListener('change', e => setBowOffset(e.target.value));
+      document.querySelectorAll('#bow-preset-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => setBowOffset(btn.dataset.bow));
+      });
+
+      // スタートタイマー分数・秒数設定
+      const onTimerConfigChanged = () => {
+        if (!state.cdRunning) {
+          state.cdRemainingSec = getTimerConfiguredTotalSec();
+        }
+        applyAllSettingsToUI();
+        saveSharedConfig();
         pushCoachMetaToCloud();
       };
-      const cycleSoundMode = () => {
-// ... existing code ... -->
+      document.querySelectorAll('#timer-min-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.startTimerBaseMin = Number(btn.dataset.tmin);
+          onTimerConfigChanged();
+        });
+      });
+      document.querySelectorAll('#timer-sec-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.startTimerFreeSec = Number(btn.dataset.tsec);
+          onTimerConfigChanged();
+        });
+      });
+      document.getElementById('timer-free-sec-input').addEventListener('change', e => {
+        state.startTimerFreeSec = clamp(Math.round(Number(e.target.value) || 0), 0, 599);
+        onTimerConfigChanged();
+      });
+
+      // リコール解消法
+      document.querySelectorAll('#recall-rule-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.recallRule = btn.dataset.rrule;
+          applyAllSettingsToUI();
+          saveSharedConfig();
+          pushCoachMetaToCloud();
+        });
+      });
+
+      // 加速判定設定（ライブタブ・設定タブ完全連動）
+      const setAccelMethod = method => {
+        state.startAccelMethod = method;
+        syncAccelSettingsUI();
+        saveSharedConfig();
+        pushCoachMetaToCloud();
+      };
+      const setAccelWin = sec => {
+        state.startAccelWindowSec = clamp(Math.round(Number(sec) || 0), 0, 300);
+        syncAccelSettingsUI();
+        saveSharedConfig();
+        pushCoachMetaToCloud();
+      };
+      document.querySelectorAll('#live-accel-method-row .chip-btn, #accel-method-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => setAccelMethod(btn.dataset.amethod));
+      });
+      document.querySelectorAll('#live-accel-win-row .chip-btn, #accel-win-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => setAccelWin(btn.dataset.awin));
+      });
+      document.getElementById('live-accel-win-input').addEventListener('change', e => setAccelWin(e.target.value));
+      document.getElementById('accel-win-input').addEventListener('change', e => setAccelWin(e.target.value));
+      document.querySelectorAll('#target-sog-mode-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.targetSogMode = btn.dataset.smode;
+          syncAccelSettingsUI();
+          saveSharedConfig();
+        });
+      });
+      document.getElementById('target-sog-input').addEventListener('change', e => {
+        state.manualTargetSog = clamp(Number(e.target.value) || 4.2, 1, 15);
+        syncAccelSettingsUI();
+        saveSharedConfig();
+      });
+
+      // 航跡表示範囲
+      document.querySelectorAll('#trail-range-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.trailDurationSec = btn.dataset.trail === 'all' ? 'all' : Number(btn.dataset.trail);
+          applyAllSettingsToUI();
+          saveSharedConfig();
+          renderMap();
+        });
+      });
+
+      // 基準風軸・タック角・RC-Pin直交自動計算
+      document.getElementById('wind-dir-slider').addEventListener('input', e => {
+        state.baseWindDir = normDeg(Number(e.target.value));
+        updateHeader();
+        saveSharedConfig();
+        renderMap();
+      });
+      document.getElementById('wind-dir-slider').addEventListener('change', pushCoachMetaToCloud);
+
+      document.getElementById('tack-angle-slider').addEventListener('input', e => {
+        state.baseTackAngle = clamp(Number(e.target.value), 35, 55);
+        updateHeader();
+        saveSharedConfig();
+        renderMap();
+      });
+      document.getElementById('tack-angle-slider').addEventListener('change', pushCoachMetaToCloud);
+
+      document.getElementById('auto-wind-btn').addEventListener('click', () => {
+        const pin = state.marks.Pin;
+        const rc  = state.marks.RC;
+        if (!pin.active || !rc.active) {
+          showToast('Pin と RC の両方を設置すると直交風軸を自動計算できます');
+          return;
+        }
+        const bearing = normDeg(Math.atan2(rc.x - pin.x, rc.y - pin.y) * 180 / Math.PI);
+        state.baseWindDir = normDeg(bearing - 90);
+        applyAllSettingsToUI();
+        saveSharedConfig();
+        pushCoachMetaToCloud();
+        renderMap();
+        showToast(`RC-Pin直交から基準風軸を ${Math.round(state.baseWindDir)}° に設定しました`);
+      });
+
+      // レイライン・グリッド表示切替
+      document.getElementById('opt-laylines').addEventListener('change', e => {
+        state.showLaylines = e.target.checked;
+        saveSharedConfig();
+        renderMap();
+      });
+      document.getElementById('opt-grid').addEventListener('change', e => {
+        state.showGrid = e.target.checked;
+        saveSharedConfig();
+        renderMap();
+      });
+
+      // ログ保存ボタン
+      document.getElementById('save-session-panel-btn').addEventListener('click', saveCurrentSession);
+      document.getElementById('save-session-bar-btn').addEventListener('click', saveCurrentSession);
+
+      window.addEventListener('resize', resizeCanvases);
+      bindCanvasGestures();
+    }
+
+    /* ============================================================
+       初期化
+       ============================================================ */
+    function init() {
+      loadRegistry();
+      loadSharedConfig();
+      applyAllSettingsToUI();
+      renderMarksPanel();
+      renderLiveBoatsList();
+      bindEvents();
+      resizeCanvases();
+
+      // カウントダウン更新ループ（100ms周期）
+      cdTickTimer = setInterval(tickCountdown, 100);
+
+      // クラウド／親機ポーリング（未接続時も静かに待機してパネル操作を妨げない）
+      pollParentGatewayOnce();
+      pollTimer = setInterval(pollParentGatewayOnce, 1500);
+    }
+
+    init();
+  </script>
+</body>
+</html>
