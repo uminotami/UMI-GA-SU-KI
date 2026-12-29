@@ -1373,12 +1373,12 @@
 <script>
     /* ============================================================
        海上コーチボート用 海面パネル（coach.html 完全版）
+       ・カウントダウン音声仕様：
+         - 1分以上：毎分「◯分」のみコール（「残り」・開始アナウンスなし）
+         - 1分未満〜20秒：10秒単位で「50秒 / 40秒 / 30秒 / 20秒」のみコール
+         - 10秒以下：「10, 9, 8, 7, 6, 5, 4, 3, 2, 1, ゼロ」を毎秒コール
        ・マップ左上「走り」＝全「■ 終了」ボタンと同一処理
-         （カウントダウン停止＋設定秒数リセット＋走りモード復帰＋同期）
-       ・スタート／レース時は左上HUD・ライブ解析タブ・設定タブの
-         すべてから「▶ スタート」「↺ リセット」「■ 終了」操作可能
-       ・GPSロガー未接続・オフライン時も全パネル・タイマー・地図・
-         マーク5秒テスト設置／削除がエラーなく動作
+       ・GPSロガー未接続・オフライン時も全パネルが単体で動作
        ============================================================ */
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
     const SHARED_CONFIG_KEY    = 'dinghy_coach_shared_config_v1';
@@ -1496,8 +1496,7 @@
     function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
     function normDeg(d) { return ((d % 360) + 360) % 360; }
     function angleDiffDeg(a, b) {
-      let d = ((a - b + 540) % 360) - 180;
-      return d;
+      return ((a - b + 540) % 360) - 180;
     }
 
     function degToCompass(deg) {
@@ -1566,9 +1565,15 @@
       return Math.max(0, (Number(state.startTimerBaseMin) || 0) * 60 + (Number(state.startTimerFreeSec) || 0));
     }
 
+    // 表示と音声コールで完全に一致する整数秒（0.00〜-0.99秒が0、-1.00秒以降が負）
+    function getDisplayWholeSec(sec) {
+      return Math.ceil(sec) + 0;
+    }
+
     function formatClockSec(sec) {
-      const neg = sec < 0;
-      const abs = Math.abs(Math.floor(neg ? Math.abs(sec) : Math.ceil(sec)));
+      const whole = getDisplayWholeSec(sec);
+      const neg = whole < 0;
+      const abs = Math.abs(whole);
       const m = Math.floor(abs / 60);
       const s = abs % 60;
       return `${neg ? '+' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -1689,6 +1694,10 @@
 
     /* ============================================================
        音声・ビープ通知（消音 / 音声 / ビープ 3段階）
+       ・1分以上：毎分「◯分」のみ
+       ・1分未満〜20秒：10秒単位で「◯秒」のみ
+       ・10秒〜0秒：「10, 9, 8, 7, 6, 5, 4, 3, 2, 1, ゼロ」のみ
+       ・タイマー開始時の余計な音声は鳴らさない
        ============================================================ */
     function ensureAudioCtx() {
       try {
@@ -1699,6 +1708,17 @@
         if (audioCtx && audioCtx.state === 'suspended') {
           audioCtx.resume();
         }
+      } catch (e) {}
+    }
+
+    // iOS Safari等でタップ操作外からの音声合成がブロックされないよう無音アンロック
+    function unlockSpeechSilently() {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const u = new SpeechSynthesisUtterance('');
+        u.volume = 0;
+        u.lang = 'ja-JP';
+        window.speechSynthesis.speak(u);
       } catch (e) {}
     }
 
@@ -1728,17 +1748,24 @@
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'ja-JP';
-        u.rate = 1.15;
+        u.rate = 1.12;
         window.speechSynthesis.speak(u);
       } catch (e) {
         playBeep(880, 140);
       }
     }
 
+    function isAnnounceTiming(sec) {
+      if (sec < 0) return false;
+      if (sec >= 60) return (sec % 60 === 0);             // 1分までは毎分コール
+      if (sec >= 20) return (sec % 10 === 0);             // 50, 40, 30, 20秒
+      if (sec <= 10) return true;                         // 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+      return false;
+    }
+
     function announceCountdownSec(sec) {
       if (state.soundMode === 'mute') return;
-      const announceMarks = new Set([900, 600, 300, 240, 180, 120, 60, 30, 20, 15, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
-      if (!announceMarks.has(sec)) return;
+      if (!isAnnounceTiming(sec)) return;
 
       if (state.soundMode === 'beep') {
         if (sec === 0) playBeep(1320, 650, 0.24);
@@ -1748,16 +1775,15 @@
         return;
       }
 
-      // voice モード
-      if (sec === 0) {
-        playBeep(1320, 420, 0.2);
-        speakText('スタート');
-      } else if (sec <= 10) {
+      // voice モード（余計な語句を付けず規定コールのみ発声）
+      if (sec >= 60 && sec % 60 === 0) {
+        speakText(`${sec / 60}分`);
+      } else if (sec >= 20 && sec < 60 && sec % 10 === 0) {
+        speakText(`${sec}秒`);
+      } else if (sec >= 1 && sec <= 10) {
         speakText(String(sec));
-      } else if (sec % 60 === 0) {
-        speakText(`残り${sec / 60}分`);
-      } else {
-        speakText(`残り${sec}秒`);
+      } else if (sec === 0) {
+        speakText('ゼロ');
       }
     }
 
@@ -1766,11 +1792,11 @@
       const idx = (order.indexOf(state.soundMode) + 1) % order.length;
       state.soundMode = order[idx];
       if (state.soundMode === 'beep') playBeep(880, 100);
-      if (state.soundMode === 'voice') speakText('音声オン');
+      if (state.soundMode === 'voice') unlockSpeechSilently();
       updateCountdownUI();
       showToast(
         state.soundMode === 'mute' ? 'カウントダウン音を消音にしました'
-        : state.soundMode === 'voice' ? 'カウントダウン音声アナウンスをONにしました'
+        : state.soundMode === 'voice' ? 'カウントダウン音声をONにしました'
         : 'カウントダウンビープ音をONにしました'
       );
     }
@@ -1786,7 +1812,6 @@
       }
 
       state.appMode = mode;
-      // モード切替時に未稼働なら現在設定秒数へ揃える
       if (!state.cdRunning && state.cdEndEpochMs === null) {
         state.cdRemainingSec = getTimerConfiguredTotalSec();
       }
@@ -1847,14 +1872,12 @@
         pushCoachMetaToCloud();
         showToast('スタートタイマーを一時停止しました');
       } else {
-        // カウントダウン開始
+        // カウントダウン開始（※タイマー開始の音声アナウンスは不要のため発声しない）
         ensureAudioCtx();
+        if (state.soundMode === 'voice') unlockSpeechSilently();
         const startFrom = (typeof state.cdRemainingSec === 'number') ? state.cdRemainingSec : getTimerConfiguredTotalSec();
         state.cdEndEpochMs = Date.now() + startFrom * 1000;
         state.cdRunning = true;
-        state.cdLastWholeSec = null;
-        if (state.soundMode === 'beep') playBeep(988, 120);
-        if (state.soundMode === 'voice') speakText('タイマー開始');
         updateCountdownUI();
         pushCoachMetaToCloud();
         showToast('スタートタイマーを開始しました');
@@ -1866,6 +1889,9 @@
       state.cdEndEpochMs = null;
       state.cdLastWholeSec = null;
       state.cdRemainingSec = getTimerConfiguredTotalSec();
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) {}
       updateCountdownUI();
       pushCoachMetaToCloud();
       showToast(`タイマーを ${formatClockSec(state.cdRemainingSec)} にリセットしました`);
@@ -1876,7 +1902,7 @@
       const rem = (state.cdEndEpochMs - Date.now()) / 1000;
       state.cdRemainingSec = rem;
 
-      const whole = rem >= 0 ? Math.ceil(rem) : Math.floor(rem);
+      const whole = getDisplayWholeSec(rem);
       if (whole !== state.cdLastWholeSec) {
         state.cdLastWholeSec = whole;
         if (whole >= 0) {
@@ -1915,16 +1941,16 @@
     function updateCountdownUI() {
       const total = getTimerConfiguredTotalSec();
       const rem = state.cdRemainingSec;
+      const whole = getDisplayWholeSec(rem);
       const text = formatClockSec(rem);
-      const cls = rem <= 0 ? 'post' : (rem <= 10 ? 'crit' : (rem <= 60 ? 'warn' : ''));
+      const cls = whole <= 0 ? 'post' : (whole <= 10 ? 'crit' : (whole <= 60 ? 'warn' : ''));
 
       const statusText = state.cdRunning
-        ? (rem <= 0 ? 'スタート経過中（計測中）' : (state.appMode === 'race' ? 'レース・カウントダウン中' : 'スタート・カウントダウン中'))
+        ? (whole <= 0 ? 'スタート経過中（計測中）' : (state.appMode === 'race' ? 'レース・カウントダウン中' : 'スタート・カウントダウン中'))
         : `待機中（${state.startTimerBaseMin}分+${state.startTimerFreeSec}秒）`;
 
       const toggleText = state.cdRunning ? '⏸ 一時停止' : '▶ スタート';
 
-      // 時間表示の更新（左上HUD / ライブタブ / 風・設定タブ）
       [
         { id: 'hud-cd-time', base: 'cd-time' },
         { id: 'live-cd-val', base: 'live-cd-val' },
@@ -1941,7 +1967,6 @@
         if (el) el.textContent = statusText;
       });
 
-      // スタート / 一時停止ボタン
       ['hud-cd-toggle', 'live-cd-toggle', 'panel-cd-toggle'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -1950,7 +1975,6 @@
         el.classList.toggle('running', state.cdRunning);
       });
 
-      // 音声・ビープ・消音ボタン
       const soundLabel = state.soundMode === 'voice' ? '🗣 音声' : (state.soundMode === 'beep' ? '🔔 ビープ' : '🔕 消音');
       ['hud-cd-sound', 'live-cd-sound', 'panel-cd-sound'].forEach(id => {
         const el = document.getElementById(id);
@@ -1960,7 +1984,6 @@
         el.classList.toggle('sound-on', state.soundMode === 'beep');
       });
 
-      // 設定合計バッジ
       const totBadge = document.getElementById('timer-total-badge');
       if (totBadge) totBadge.textContent = `合計 ${formatClockSec(total)}`;
 
@@ -2084,7 +2107,6 @@
         } catch (e) {}
       }
 
-      // 予備AP直接接続時（httpページ限定）
       if (state.parentConnected && location.protocol === 'http:') {
         const qs = `key=${encodeURIComponent(markId)}&lat=${ll.lat.toFixed(7)}&lon=${ll.lon.toFixed(7)}&active=${m.active ? 1 : 0}`;
         try {
@@ -2129,7 +2151,6 @@
         const lon = Number(b.lon);
         if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) return;
 
-        // クラウドtimestampが60秒以上古い艇は除外
         const ts = Number(b.updatedAt || b.ts || 0);
         if (ts > 1e12 && (now - ts) > 60000) return;
 
@@ -2139,7 +2160,6 @@
         const sog = Number(b.sog || 0);
         const cog = normDeg(Number(b.cog || 0));
 
-        // バウ距離補正（艇首方向へオフセット）
         const cogRad = cog * Math.PI / 180;
         const bowX = pt.x + Math.sin(cogRad) * state.bowOffsetM;
         const bowY = pt.y + Math.cos(cogRad) * state.bowOffsetM;
@@ -2166,7 +2186,6 @@
         list.push(boatObj);
         idx++;
 
-        // 航跡追加
         if (!state.liveTrails[id]) state.liveTrails[id] = [];
         const tr = state.liveTrails[id];
         const last = tr[tr.length - 1];
@@ -2215,7 +2234,6 @@
     }
 
     async function pollParentGatewayOnce() {
-      // 1) Firebaseクラウド中継が設定されていれば優先取得
       if (state.cloudDbUrl) {
         try {
           const res = await fetchWithTimeout(`${state.cloudDbUrl}/.json`, {}, 3500);
@@ -2238,7 +2256,6 @@
         }
       }
 
-      // 2) ローカルHTTP実行時のみ親機予備AP (192.168.4.1) へフォールバック確認
       if (location.protocol === 'http:') {
         try {
           const res = await fetchWithTimeout(`${PARENT_API_BASE}/status`, {}, 1800);
@@ -2376,7 +2393,6 @@
             m.setBy = `${parentLabelFromId(m.sourceId)}・実測`;
             usedRealGps = true;
           } else {
-            // ★GPSロガー未接続時でも基準コース位置で設置動作を完結
             const def = DEFAULT_MARKS[markId];
             m.x = def.x;
             m.y = def.y;
@@ -2458,7 +2474,6 @@
         return;
       }
 
-      // 基準風軸を基準に左海面 / 右海面の上り艇のヘダー・リフト平均を算出
       const windRad = state.baseWindDir * Math.PI / 180;
       const rightVecX = Math.cos(windRad);
       const rightVecY = -Math.sin(windRad);
@@ -2492,13 +2507,7 @@
     }
 
     function computeAxisDeviation(cogDeg) {
-      // 上マーク方向（基準風軸）からの理想クローズホールド針路（±baseTackAngle）に対するリフト(+)／ヘダー(-)
-      const portIdeal = normDeg(state.baseWindDir - state.baseTackAngle);
-      const stbdIdeal = normDeg(state.baseWindDir + state.baseTackAngle);
-      const dPort = Math.abs(angleDiffDeg(cogDeg, portIdeal));
-      const dStbd = Math.abs(angleDiffDeg(cogDeg, stbdIdeal));
       const distToWind = Math.abs(angleDiffDeg(cogDeg, state.baseWindDir));
-      // 基準タック角より風に立っていればリフト(+)、落とされていればヘダー(-)
       return state.baseTackAngle - distToWind;
     }
 
@@ -2567,7 +2576,6 @@
       const dx = rc.x - pin.x;
       const dy = rc.y - pin.y;
       if (Math.hypot(dx, dy) < 1) return { text: 'スクエア (0.0°)', deg: 0 };
-      // Pin->RC の法線（風上向き）と基準風軸の差
       const lineBearing = normDeg(Math.atan2(dx, dy) * 180 / Math.PI);
       const perpUpwind  = normDeg(lineBearing - 90);
       const diff = angleDiffDeg(state.baseWindDir, perpUpwind);
@@ -2629,7 +2637,6 @@
       });
 
       if (pts.length === 0) {
-        // マークも艇も未表示のデフォルト全体ビュー
         state.camX = 0;
         state.camY = 160;
         state.zoom = 1.0;
@@ -2685,7 +2692,6 @@
           : (state.zoom < 0.1 ? `${state.zoom.toFixed(2)}x` : `${state.zoom.toFixed(1)}x`);
       }
 
-      // スケールバー計算
       const ppm = getPixelsPerMeter();
       const targetPx = 74;
       const rawMeters = targetPx / ppm;
@@ -2740,7 +2746,7 @@
       const metersPerPx = 1 / ppm;
       const earthCirc = 40075016.686 * Math.cos(ORIGIN_LAT * Math.PI / 180);
       const rawZ = Math.log2(earthCirc / (256 * metersPerPx));
-      const z = clamp(Math.round(rawZ), 5, 18); // 地理院淡色地図はz5〜18
+      const z = clamp(Math.round(rawZ), 5, 18);
 
       const tl = screenToWorld(0, 0);
       const br = screenToWorld(seaW, seaH);
@@ -2753,7 +2759,6 @@
       const maxTy = Math.floor(latToTileY(Math.min(tlLL.lat, brLL.lat), z));
       const maxIndex = Math.pow(2, z) - 1;
 
-      // 過剰描画防止
       if ((maxTx - minTx + 1) * (maxTy - minTy + 1) > 64) return;
 
       seaCtx.save();
@@ -2835,7 +2840,6 @@
       seaCtx.fill();
       seaCtx.stroke();
 
-      // 風が吹いてくる方向から下る矢印
       seaCtx.rotate(windRad + Math.PI);
       seaCtx.strokeStyle = '#38bdf8';
       seaCtx.fillStyle = '#38bdf8';
@@ -2860,7 +2864,6 @@
       const fp  = state.marks.FP;
       const fb  = state.marks.FB;
 
-      // スタートライン (Pin - RC)
       if (pin.active && rc.active) {
         const p1 = worldToScreen(pin.x, pin.y);
         const p2 = worldToScreen(rc.x, rc.y);
@@ -2875,7 +2878,6 @@
         seaCtx.restore();
       }
 
-      // フィニッシュライン (FP - FB)
       if (fp.active && fb.active) {
         const p1 = worldToScreen(fp.x, fp.y);
         const p2 = worldToScreen(fb.x, fb.y);
@@ -2890,12 +2892,11 @@
         seaCtx.restore();
       }
 
-      // レイライン (M1が設置ONのとき基準風軸±タック角で風下側へ延ばす)
       if (state.showLaylines && m1.active) {
         const lenM = 550;
         const downDir1 = normDeg(state.baseWindDir + 180 - state.baseTackAngle) * Math.PI / 180;
         const downDir2 = normDeg(state.baseWindDir + 180 + state.baseTackAngle) * Math.PI / 180;
-        const pm = worldToScreen(m1.x, m1.y);
+        const pm  = worldToScreen(m1.x, m1.y);
         const pe1 = worldToScreen(m1.x + Math.sin(downDir1) * lenM, m1.y + Math.cos(downDir1) * lenM);
         const pe2 = worldToScreen(m1.x + Math.sin(downDir2) * lenM, m1.y + Math.cos(downDir2) * lenM);
 
@@ -2910,7 +2911,6 @@
         seaCtx.restore();
       }
 
-      // 設置ONのマークのみ描画（手動ドラッグ移動は無効）
       MARK_ORDER.forEach(id => {
         const m = state.marks[id];
         if (!m.active) return;
@@ -2947,12 +2947,12 @@
       if (state.colorMode === 'boat') return boatColor;
       if (state.colorMode === 'sog') {
         const r = clamp((pt.sog - 1.5) / 4.0, 0, 1);
-        const hue = 215 - r * 215; // 青 -> 緑 -> 赤
+        const hue = 215 - r * 215;
         return `hsl(${hue}, 88%, 62%)`;
       }
       const dev = clamp(computeAxisDeviation(pt.cog), -12, 12);
       const r = (dev + 12) / 24;
-      const hue = r * 145; // 赤(ヘダー) -> 黄 -> 緑(リフト)
+      const hue = r * 145;
       return `hsl(${hue}, 85%, 60%)`;
     }
 
@@ -2960,7 +2960,6 @@
       const now = Date.now();
       const maxAgeMs = state.trailDurationSec === 'all' ? Infinity : Number(state.trailDurationSec) * 1000;
 
-      // 1位ポテンシャルライン（風軸直交）
       if (state.showPotentialLine) {
         const leader = findPotentialLeader();
         if (leader) {
@@ -2984,7 +2983,6 @@
         if (!state.visibleBoatIds.has(b.id)) return;
         const tr = state.liveTrails[b.id] || [];
 
-        // 航跡描画
         if (tr.length >= 2) {
           seaCtx.save();
           seaCtx.lineWidth = 2.6;
@@ -3003,7 +3001,6 @@
           seaCtx.restore();
         }
 
-        // 艇アイコン（三角形＋セール番号）
         const p = worldToScreen(b.x, b.y);
         seaCtx.save();
         seaCtx.translate(p.sx, p.sy);
@@ -3324,7 +3321,6 @@
        イベントバインド
        ============================================================ */
     function bindEvents() {
-      // サイドパネル開閉・タブ切替
       document.getElementById('panel-toggle-btn').addEventListener('click', () => setPanelOpen(!state.panelOpen));
       document.getElementById('tab-close-btn').addEventListener('click', () => setPanelOpen(false));
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -3341,13 +3337,11 @@
         btn.addEventListener('click', () => setAppMode(btn.dataset.livemode));
       });
 
-      // 全「■ 終了」ボタンを共通処理へ接続
       ['hud-mode-end', 'live-mode-end-btn', 'live-cd-end', 'panel-mode-end'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => endStartOrRaceMode(true));
       });
 
-      // 全「▶ スタート」「↺ リセット」「🔕 消音」ボタンを共通処理へ接続
       ['hud-cd-toggle', 'live-cd-toggle', 'panel-cd-toggle'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', toggleCountdown);
@@ -3361,14 +3355,12 @@
         if (el) el.addEventListener('click', cycleSoundMode);
       });
 
-      // ライブタブ「秒数変更」ボタン -> 風・設定タブのタイマー設定へ移動
       document.getElementById('live-cd-goto-settings').addEventListener('click', () => {
         switchTab('settings');
         const el = document.getElementById('timer-min-row');
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
-      // カラーモード切替
       document.querySelectorAll('#color-mode-group .seg-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.colorMode = btn.dataset.cmode;
@@ -3378,7 +3370,6 @@
         });
       });
 
-      // 全画面・ダーク地図切替・ズーム
       document.getElementById('fullscreen-btn').addEventListener('click', () => {
         state.fullscreenMap = !state.fullscreenMap;
         document.getElementById('app-shell').classList.toggle('fullscreen-map', state.fullscreenMap);
@@ -3401,7 +3392,6 @@
       document.getElementById('zoom-out-btn').addEventListener('click', () => setZoomCentered(state.zoom / 1.35));
       document.getElementById('zoom-fit-btn').addEventListener('click', fitCourseToView);
 
-      // ライブ艇表示フィルタ
       document.getElementById('toggle-all-boats-chk').addEventListener('change', e => {
         if (e.target.checked) {
           state.liveBoats.forEach(b => state.visibleBoatIds.add(b.id));
@@ -3428,7 +3418,6 @@
         renderMap();
       });
 
-      // マーク設置・削除・親機切替（イベント委譲）
       document.getElementById('marks-list').addEventListener('click', e => {
         const pBtn = e.target.closest('[data-mark-parent]');
         if (pBtn) {
@@ -3453,7 +3442,6 @@
 
       document.getElementById('reset-marks-btn').addEventListener('click', resetAllMarks);
 
-      // 接続バッジ・クラウドURL設定
       document.getElementById('wifi-mini-badge').addEventListener('click', () => {
         if (!state.cloudDbUrl) {
           switchTab('settings');
@@ -3496,7 +3484,6 @@
         showToast('クラウド中継を解除しました');
       });
 
-      // バウ距離設定
       const setBowOffset = val => {
         state.bowOffsetM = clamp(Number(val) || 0, 0, 10);
         applyAllSettingsToUI();
@@ -3507,10 +3494,10 @@
         btn.addEventListener('click', () => setBowOffset(btn.dataset.bow));
       });
 
-      // スタートタイマー分数・秒数設定
       const onTimerConfigChanged = () => {
         if (!state.cdRunning) {
           state.cdRemainingSec = getTimerConfiguredTotalSec();
+          state.cdLastWholeSec = null;
         }
         applyAllSettingsToUI();
         saveSharedConfig();
@@ -3533,7 +3520,6 @@
         onTimerConfigChanged();
       });
 
-      // リコール解消法
       document.querySelectorAll('#recall-rule-row .chip-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.recallRule = btn.dataset.rrule;
@@ -3543,7 +3529,6 @@
         });
       });
 
-      // 加速判定設定（ライブタブ・設定タブ完全連動）
       const setAccelMethod = method => {
         state.startAccelMethod = method;
         syncAccelSettingsUI();
@@ -3577,7 +3562,6 @@
         saveSharedConfig();
       });
 
-      // 航跡表示範囲
       document.querySelectorAll('#trail-range-row .chip-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.trailDurationSec = btn.dataset.trail === 'all' ? 'all' : Number(btn.dataset.trail);
@@ -3587,7 +3571,6 @@
         });
       });
 
-      // 基準風軸・タック角・RC-Pin直交自動計算
       document.getElementById('wind-dir-slider').addEventListener('input', e => {
         state.baseWindDir = normDeg(Number(e.target.value));
         updateHeader();
@@ -3620,7 +3603,6 @@
         showToast(`RC-Pin直交から基準風軸を ${Math.round(state.baseWindDir)}° に設定しました`);
       });
 
-      // レイライン・グリッド表示切替
       document.getElementById('opt-laylines').addEventListener('change', e => {
         state.showLaylines = e.target.checked;
         saveSharedConfig();
@@ -3632,7 +3614,6 @@
         renderMap();
       });
 
-      // ログ保存ボタン
       document.getElementById('save-session-panel-btn').addEventListener('click', saveCurrentSession);
       document.getElementById('save-session-bar-btn').addEventListener('click', saveCurrentSession);
 
@@ -3652,10 +3633,8 @@
       bindEvents();
       resizeCanvases();
 
-      // カウントダウン更新ループ（100ms周期）
       cdTickTimer = setInterval(tickCountdown, 100);
 
-      // クラウド／親機ポーリング（未接続時も静かに待機してパネル操作を妨げない）
       pollParentGatewayOnce();
       pollTimer = setInterval(pollParentGatewayOnce, 1500);
     }
