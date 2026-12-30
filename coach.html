@@ -224,15 +224,16 @@
       border-radius: 11px;
       pointer-events: auto;
       width: fit-content;
+      flex-wrap: wrap;
     }
 
     .seg-btn {
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 8px;
       border: none;
       background: transparent;
       color: var(--text-sub);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
@@ -309,7 +310,7 @@
       padding: 7px 10px;
       font-size: 10px;
       pointer-events: none;
-      width: 220px;
+      width: 226px;
     }
     .legend-title { color: var(--text-sub); font-weight: 700; margin-bottom: 5px; }
     .legend-bar {
@@ -320,6 +321,7 @@
     }
     .legend-bar.sog { background: linear-gradient(90deg, #60a5fa 0%, #34d399 50%, #f87171 100%); }
     .legend-bar.boat { background: linear-gradient(90deg, #38bdf8 0%, #34d399 33%, #facc15 66%, #f472b6 100%); }
+    .legend-bar.leg { background: linear-gradient(90deg, #38bdf8 0%, #38bdf8 40%, #fb923c 50%, #34d399 65%, #34d399 100%); }
     .legend-labels { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; }
 
     .compass-badge {
@@ -451,7 +453,7 @@
 
     /* ==================== 右サイドパネル ==================== */
     .side-panel {
-      width: 348px;
+      width: 356px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -570,6 +572,58 @@
       text-align: center;
     }
 
+    /* ==================== GPS風軸推定＆登り/下り解析カード ==================== */
+    .wind-est-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .wind-est-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .we-item { display: flex; flex-direction: column; gap: 1px; }
+    .we-lbl { font-size: 9.5px; color: var(--text-sub); font-weight: 700; }
+    .we-val { font-size: 13px; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .we-val.est { color: var(--green); }
+    .wind-est-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wind-est-actions .chip-btn {
+      flex: 1;
+      padding: 5px 7px;
+      font-size: 10.5px;
+      text-align: center;
+    }
+    .chip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .leg-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+      font-size: 10px;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+    .leg-summary-bar b { font-weight: 900; color: var(--text-main); }
+
     .shift-summary-box {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -596,6 +650,7 @@
     .boat-chk { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; margin: 0; }
     .filter-count { font-size: 11px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 
+    /* 各艇カード（登り/下りバッジ＋風軸比角度＋VMG＋直近タック角 2段表示） */
     .live-boats-list {
       display: flex;
       flex-direction: column;
@@ -603,19 +658,68 @@
     }
     .live-boat-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 9px;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 9px;
       border-radius: 10px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       font-size: 11px;
     }
-    .live-boat-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .live-boat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .live-boat-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .boat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .live-boat-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .live-boat-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .live-boat-metrics { font-size: 10.5px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .sail-state-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-sub);
+    }
+    .sail-state-badge.upwind {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+    .sail-state-badge.downwind {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green);
+    }
+    .sail-state-badge.reach {
+      border-color: rgba(251, 146, 60, 0.6);
+      background: rgba(251, 146, 60, 0.16);
+      color: var(--orange);
+    }
+
+    .live-boat-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(43, 79, 126, 0.55);
+      font-size: 10px;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+    .live-boat-sub strong { color: var(--text-main); font-weight: 800; }
 
     .live-empty-box {
       padding: 18px 13px;
@@ -906,6 +1010,7 @@
       text-decoration: none;
     }
     .gps-place-btn.avg { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.14); color: var(--green); }
+    .gps-place-btn.sim-on { border-color: rgba(250, 204, 21, 0.7); background: rgba(250, 204, 21, 0.2); color: var(--yellow); }
 
     input[type="range"].styled-range { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
@@ -972,10 +1077,10 @@
       .side-panel {
         position: absolute;
         right: 0; top: 0; bottom: 0;
-        width: min(338px, 92vw);
+        width: min(344px, 93vw);
         box-shadow: -12px 0 32px rgba(0, 0, 0, 0.55);
       }
-      .legend-card { width: 194px; padding: 6px 8px; }
+      .legend-card { width: 202px; padding: 6px 8px; }
     }
   </style>
 </head>
@@ -986,7 +1091,7 @@
         <a href="uminotami-1213.html" data-nav-link="uminotami-1213.html" data-nav-title="コーチホームメニュー" class="nav-home-link">← ホーム</a>
         <div>
           <div class="brand-title">海面パネル（LIVE計測）</div>
-          <div class="brand-sub">海上コーチボート用・親機GNSSマーク設置＆全RIB同期</div>
+          <div class="brand-sub">海上コーチボート用・親機GNSSマーク設置＆登り/下り解析</div>
         </div>
       </div>
 
@@ -1030,6 +1135,7 @@
 
           <div class="overlay-group" id="color-mode-group" role="tablist">
             <button class="seg-btn active" data-cmode="axis" type="button">基準軸 +/-</button>
+            <button class="seg-btn" data-cmode="leg" type="button">登り/下り</button>
             <button class="seg-btn" data-cmode="sog" type="button">艇速 (SOG)</button>
             <button class="seg-btn" data-cmode="boat" type="button">艇カラー</button>
           </div>
@@ -1112,6 +1218,33 @@
             </div>
           </div>
 
+          <!-- ★新規：GPS風軸自動推定 ＆ 登り／下りリアルタイム集計カード -->
+          <div id="wind-est-card" class="wind-est-card">
+            <div class="cfg-head">
+              <span class="cfg-title">🧭 風軸推定 ＆ 登り/下り判定</span>
+              <span id="wind-est-source-badge" class="cfg-badge">航跡待機中</span>
+            </div>
+            <div class="wind-est-grid">
+              <div class="we-item">
+                <span class="we-lbl">現在の基準風軸</span>
+                <span id="live-ref-wind-val" class="we-val">000° (N)</span>
+              </div>
+              <div class="we-item">
+                <span class="we-lbl">GPS推定風軸</span>
+                <span id="live-est-wind-val" class="we-val est">---</span>
+              </div>
+            </div>
+            <div class="wind-est-actions">
+              <button id="apply-est-wind-btn" class="chip-btn" type="button" disabled>🎯 推定を基準に反映</button>
+              <button id="auto-est-wind-btn" class="chip-btn" type="button">🔄 自動追従 OFF</button>
+            </div>
+            <div class="leg-summary-bar">
+              <span>▲登り: <b id="sum-upwind-cnt" style="color:var(--accent);">0</b>艇 (平均 <b id="sum-upwind-ang">--</b>)</span>
+              <span>▼下り: <b id="sum-downwind-cnt" style="color:var(--green);">0</b>艇</span>
+              <span>タック検出: <b id="sum-tack-cnt">0</b>回</span>
+            </div>
+          </div>
+
           <div class="cfg-card" style="padding:8px 10px; gap:6px;">
             <div class="cfg-head">
               <span class="live-mode-title">⚡ スタート加速判定 (<span id="live-accel-win-title">30</span>s)</span>
@@ -1164,10 +1297,11 @@
             <div id="live-status-dot" class="live-status-dot" aria-hidden="true"></div>
             <div id="live-conn-title" class="live-empty-title">GPSロガー未接続（パネル操作・単体動作OK）</div>
             <div class="live-empty-desc">
-              ロガー未接続でもモード切替・スタートタイマー・マーク設置テスト・地図操作がすべて使えます。<br>
+              ロガー未接続でもモード切替・タイマー・マーク設置・登り/下りテスト走行がすべて使えます。<br>
               <span id="live-reg-summary" style="color:var(--accent); font-weight:800;"></span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+              <button id="toggle-sim-boats-btn" class="gps-place-btn" type="button">🧪 登り/下りテスト走行</button>
               <a href="loggers.html" data-nav-link="loggers.html" data-nav-title="ロガー登録・選手名簿" class="gps-place-btn avg">📡 ロガー登録へ</a>
               <button id="save-session-panel-btn" class="gps-place-btn" type="button">💾 現割当でログ保存</button>
               <a href="history.html?session=demo" data-nav-link="history.html?session=demo" data-nav-title="過去データ・デモ再生" class="gps-place-btn">▶ 過去・デモ再生へ</a>
@@ -1339,12 +1473,21 @@
           <div class="cfg-card">
             <div class="cfg-head">
               <div class="cfg-title">🌬 基準風軸 &amp; タック角</div>
-              <button id="auto-wind-btn" class="chip-btn" type="button">RC-Pin直交</button>
+              <div style="display:flex; gap:4px;">
+                <button id="cfg-apply-est-wind-btn" class="chip-btn" type="button" style="padding:4px 8px; font-size:10px;" disabled>GPS推定</button>
+                <button id="auto-wind-btn" class="chip-btn" type="button" style="padding:4px 8px; font-size:10px;">RC-Pin直交</button>
+              </div>
             </div>
             <div class="num-input-row" style="justify-content:space-between;">
               <span>基準風軸</span><span id="cfg-wind-val" style="color:var(--accent); font-weight:900;">000° (N)</span>
             </div>
             <input id="wind-dir-slider" class="styled-range" type="range" min="0" max="359" value="0" />
+            <div class="chip-row" id="wind-step-row" style="justify-content:space-between;">
+              <button class="chip-btn" data-wind-step="-5" type="button" style="flex:1; padding:5px 0;">-5°</button>
+              <button class="chip-btn" data-wind-step="-1" type="button" style="flex:1; padding:5px 0;">-1°</button>
+              <button class="chip-btn" data-wind-step="1" type="button" style="flex:1; padding:5px 0;">+1°</button>
+              <button class="chip-btn" data-wind-step="5" type="button" style="flex:1; padding:5px 0;">+5°</button>
+            </div>
             <div class="num-input-row" style="justify-content:space-between; margin-top:4px;">
               <span>基準タック角</span><span id="cfg-tack-val" style="color:var(--accent); font-weight:900;">45°</span>
             </div>
@@ -1356,6 +1499,7 @@
             <label class="chk-label"><input id="opt-dark-map" class="boat-chk" type="checkbox" checked /><span>ダーク地図を表示</span></label>
             <label class="chk-label"><input id="opt-laylines" class="boat-chk" type="checkbox" checked /><span>レイラインを表示</span></label>
             <label class="chk-label"><input id="opt-grid" class="boat-chk" type="checkbox" checked /><span>距離グリッドを表示</span></label>
+            <label class="chk-label"><input id="opt-boat-angle" class="boat-chk" type="checkbox" checked /><span>艇ラベルに登り/下り角度を表示</span></label>
           </div>
         </div>
       </aside>
@@ -1372,13 +1516,12 @@
 
 <script>
     /* ============================================================
-       海上コーチボート用 海面パネル（coach.html 完全版）
-       ・カウントダウン音声仕様：
-         - 1分以上：毎分「◯分」のみコール（「残り」・開始アナウンスなし）
-         - 1分未満〜20秒：10秒単位で「50秒 / 40秒 / 30秒 / 20秒」のみコール
-         - 10秒以下：「10, 9, 8, 7, 6, 5, 4, 3, 2, 1, ゼロ」を毎秒コール
+       海上コーチボート用 海面パネル（coach.html 後半スクリプト）
+       ・GPS航跡からのタック検出（減速＋約65°〜120°転針）＆風軸自動推定
+       ・各艇の「▲登り / ▶横走り / ▼下り」判定、風軸比角度、VMG、直近タック角表示
+       ・カウントダウン音声（毎分「◯分」、50〜20秒は10秒刻み「◯秒」、10〜0は数字のみ、開始音なし）
        ・マップ左上「走り」＝全「■ 終了」ボタンと同一処理
-       ・GPSロガー未接続・オフライン時も全パネルが単体で動作
+       ・GPSロガー未接続時も単体動作＆「登り/下りテスト走行」で確認可能
        ============================================================ */
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
     const SHARED_CONFIG_KEY    = 'dinghy_coach_shared_config_v1';
@@ -1424,7 +1567,7 @@
 
     const state = {
       appMode: 'run',        // 'run' | 'start' | 'race'
-      colorMode: 'axis',     // 'axis' | 'sog' | 'boat'
+      colorMode: 'axis',     // 'axis' | 'leg' | 'sog' | 'boat'
       baseWindDir: 0,
       baseTackAngle: 45,
       bowOffsetM: 1.0,
@@ -1447,6 +1590,7 @@
       showLaylines: true,
       showGrid: true,
       showPotentialLine: true,
+      showBoatAngleOnMap: true,
       panelOpen: true,
       fullscreenMap: false,
 
@@ -1465,17 +1609,27 @@
       parentConnected: false,
       connectedSelfId: '',
       didAutoAssignSelf: false,
-      parentFixes: {},       // { 'PARENT-A': { lat, lon, fix, sats, hdop, updatedMs } }
+      parentFixes: {},
       measuringMarkId: null,
       measureTimer: null,
 
-      // 受信OP艇データ
-      registryMap: {},       // { 'L01': { sail, name, color } }
+      // 受信OP艇データ＆タック・風軸推定状態
+      registryMap: {},
       liveBoats: [],
       liveTrails: {},        // { 'L01': [{ x, y, t, sog, cog }] }
+      boatTackStats: {},     // { 'L01': { openDeg, halfDeg, windEstDeg, t } }
+      tackEvents: [],        // [{ boatId, t, preCog, postCog, openDeg, windDir, dropRatio }]
+      estimatedWindDir: null,
+      estimatedWindSource: '',
+      autoFollowEstWind: false,
+
+      // 未接続時のテスト走行シミュレータ
+      simRunning: false,
+      simBoatsInternal: [],
+
       visibleBoatIds: new Set(),
       knownBoatIds: new Set(),
-      shiftHistory: []       // [{ t, left, right }]
+      shiftHistory: []
     };
 
     const seaCanvas   = document.getElementById('sea-canvas');
@@ -1483,7 +1637,7 @@
     const shiftCanvas = document.getElementById('shift-canvas');
     const shiftCtx    = shiftCanvas.getContext('2d');
     let seaW = 1, seaH = 1, shiftW = 1, shiftH = 1;
-    let audioCtx = null, toastTimer = null, pollTimer = null, cdTickTimer = null;
+    let audioCtx = null, toastTimer = null, pollTimer = null, cdTickTimer = null, simTimer = null;
 
     // 国土地理院 淡色地図タイル（ダーク反転表示）
     const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
@@ -1491,12 +1645,30 @@
     const MAX_TILE_CACHE = 180;
 
     /* ============================================================
-       ユーティリティ・座標変換
+       ユーティリティ・角度演算・座標変換
        ============================================================ */
     function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
     function normDeg(d) { return ((d % 360) + 360) % 360; }
     function angleDiffDeg(a, b) {
       return ((a - b + 540) % 360) - 180;
+    }
+
+    // 0°/360°跨ぎに安全な円周平均（平均角degと集中度r: 0〜1を返す）
+    function circularMean(degList, weightList = null) {
+      if (!degList || degList.length === 0) return null;
+      let sumSin = 0, sumCos = 0, totalW = 0;
+      for (let i = 0; i < degList.length; i++) {
+        const w = weightList ? weightList[i] : 1;
+        if (w <= 0) continue;
+        const rad = degList[i] * Math.PI / 180;
+        sumSin += Math.sin(rad) * w;
+        sumCos += Math.cos(rad) * w;
+        totalW += w;
+      }
+      if (totalW <= 0) return null;
+      const r = Math.hypot(sumSin, sumCos) / totalW;
+      const deg = normDeg(Math.atan2(sumSin, sumCos) * 180 / Math.PI);
+      return { deg, r };
     }
 
     function degToCompass(deg) {
@@ -1565,7 +1737,6 @@
       return Math.max(0, (Number(state.startTimerBaseMin) || 0) * 60 + (Number(state.startTimerFreeSec) || 0));
     }
 
-    // 表示と音声コールで完全に一致する整数秒（0.00〜-0.99秒が0、-1.00秒以降が負）
     function getDisplayWholeSec(sec) {
       return Math.ceil(sec) + 0;
     }
@@ -1580,7 +1751,7 @@
     }
 
     /* ============================================================
-       設定・名簿の保存＆読み込み（未接続・プライベート環境安全対応）
+       設定・名簿の保存＆読み込み
        ============================================================ */
     function loadRegistry() {
       const map = {};
@@ -1635,6 +1806,8 @@
           if (typeof c.showLaylines === 'boolean') state.showLaylines = c.showLaylines;
           if (typeof c.showGrid === 'boolean') state.showGrid = c.showGrid;
           if (typeof c.showPotentialLine === 'boolean') state.showPotentialLine = c.showPotentialLine;
+          if (typeof c.showBoatAngleOnMap === 'boolean') state.showBoatAngleOnMap = c.showBoatAngleOnMap;
+          if (typeof c.autoFollowEstWind === 'boolean') state.autoFollowEstWind = c.autoFollowEstWind;
           if (typeof c.cloudDbUrl === 'string') state.cloudDbUrl = c.cloudDbUrl.trim().replace(/\/+$/, '');
           if (c.marks && typeof c.marks === 'object') {
             MARK_ORDER.forEach(id => {
@@ -1653,7 +1826,6 @@
         }
       } catch (e) {}
 
-      // URLパラメータ ?db=https://... がある場合はクラウドURLを自動設定
       try {
         const params = new URLSearchParams(location.search);
         const dbParam = (params.get('db') || '').trim().replace(/\/+$/, '');
@@ -1684,6 +1856,8 @@
           showLaylines: state.showLaylines,
           showGrid: state.showGrid,
           showPotentialLine: state.showPotentialLine,
+          showBoatAngleOnMap: state.showBoatAngleOnMap,
+          autoFollowEstWind: state.autoFollowEstWind,
           cloudDbUrl: state.cloudDbUrl,
           marks: state.marks,
           updatedAt: Date.now()
@@ -1693,11 +1867,450 @@
     }
 
     /* ============================================================
-       音声・ビープ通知（消音 / 音声 / ビープ 3段階）
-       ・1分以上：毎分「◯分」のみ
-       ・1分未満〜20秒：10秒単位で「◯秒」のみ
+       GPS航跡からのタック検出・風軸自動推定・登り/下り分類
+       ============================================================ */
+    // 基準風軸に対する艇の帆走状態（登り / 横走り / 下り、S/Pタック、角度、VMG）を算出
+    function classifySailingPoint(cogDeg, sogKt, refWindDir = state.baseWindDir) {
+      if (sogKt < 0.55) {
+        return {
+          leg: 'idle',
+          tack: '-',
+          badgeText: '停滞/シバー',
+          shortMapText: '停滞',
+          angleFromWind: 0,
+          downAngle: 0,
+          vmg: 0
+        };
+      }
+
+      // 風が吹いてくる方向 refWindDir に対する角度差 (-180°〜+180°)
+      // 負（反時計回り側へ進行）＝右舷から風を受けるスターボードタック (S)
+      // 正（時計回り側へ進行）  ＝左舷から風を受けるポートタック (P)
+      const signedDiff = angleDiffDeg(cogDeg, refWindDir);
+      const absUpAngle = Math.abs(signedDiff);
+      const downAngle  = 180 - absUpAngle;
+      const tack = absUpAngle < 2 || downAngle < 2 ? '-' : (signedDiff < 0 ? 'S' : 'P');
+
+      if (absUpAngle <= 68) {
+        const vmg = sogKt * Math.cos(absUpAngle * Math.PI / 180);
+        return {
+          leg: 'upwind',
+          tack,
+          badgeText: `▲登り ${tack} ${Math.round(absUpAngle)}°`,
+          shortMapText: `▲${tack}${Math.round(absUpAngle)}°`,
+          angleFromWind: absUpAngle,
+          downAngle,
+          vmg
+        };
+      }
+
+      if (absUpAngle >= 115) {
+        // 下りは風下真後ろ(180°)方向の有効速度を正のVMGとして表示
+        const vmg = sogKt * Math.cos(downAngle * Math.PI / 180);
+        return {
+          leg: 'downwind',
+          tack,
+          badgeText: `▼下り ${tack} 下${Math.round(downAngle)}°`,
+          shortMapText: `▼${tack}下${Math.round(downAngle)}°`,
+          angleFromWind: absUpAngle,
+          downAngle,
+          vmg
+        };
+      }
+
+      const vmg = sogKt * Math.cos(absUpAngle * Math.PI / 180);
+      return {
+        leg: 'reach',
+        tack,
+        badgeText: `▶横走 ${tack} ${Math.round(absUpAngle)}°`,
+        shortMapText: `▶${tack}${Math.round(absUpAngle)}°`,
+        angleFromWind: absUpAngle,
+        downAngle,
+        vmg
+      };
+    }
+
+    // 艇ごとの直近航跡からタック（減速を伴う約62°〜122°の転針）を自動検出
+    function detectRecentTackForBoat(boatId) {
+      const tr = state.liveTrails[boatId];
+      if (!tr || tr.length < 7) return;
+
+      const latest = tr[tr.length - 1];
+      const prevStat = state.boatTackStats[boatId];
+      // 同一タックの重複検出を防ぐクールダウン（14秒）
+      if (prevStat && (latest.t - prevStat.detectedAt) < 14000) return;
+
+      // 約3.5秒前をピボット（転針中心）として、その前後を比較
+      const pivotTargetT = latest.t - 3800;
+      let pivotIdx = -1;
+      for (let i = tr.length - 2; i >= 2; i--) {
+        if (tr[i].t <= pivotTargetT) {
+          pivotIdx = i;
+          break;
+        }
+      }
+      if (pivotIdx < 2) return;
+      const pivotT = tr[pivotIdx].t;
+      if (latest.t - pivotT > 8000) return;
+
+      const preAngles = [], postAngles = [];
+      let preSogSum = 0, preCnt = 0;
+      let postSogSum = 0, postCnt = 0;
+      let minTurnSog = Infinity;
+
+      for (let i = 0; i < tr.length; i++) {
+        const pt = tr[i];
+        const dt = pt.t - pivotT;
+        if (dt >= -9500 && dt <= -2000) {
+          if (pt.sog >= 1.1) {
+            preAngles.push(pt.cog);
+            preSogSum += pt.sog;
+            preCnt++;
+          }
+        } else if (dt > -2200 && dt < 2200) {
+          if (pt.sog < minTurnSog) minTurnSog = pt.sog;
+        } else if (dt >= 1800 && dt <= 8500) {
+          if (pt.sog >= 1.1) {
+            postAngles.push(pt.cog);
+            postSogSum += pt.sog;
+            postCnt++;
+          }
+        }
+      }
+
+      if (preCnt < 2 || postCnt < 2) return;
+      const preMean  = circularMean(preAngles);
+      const postMean = circularMean(postAngles);
+      // 転針前後の針路がそれぞれ安定していること
+      if (!preMean || !postMean || preMean.r < 0.90 || postMean.r < 0.90) return;
+
+      const turnDiff = angleDiffDeg(postMean.deg, preMean.deg);
+      const openDeg  = Math.abs(turnDiff);
+      // クローズホールドのタック開き角レンジ（62°〜122°）
+      if (openDeg < 62 || openDeg > 122) return;
+
+      const refSog = Math.max(preSogSum / preCnt, postSogSum / postCnt);
+      if (!Number.isFinite(minTurnSog)) minTurnSog = Math.min(preSogSum / preCnt, postSogSum / postCnt);
+      const dropRatio = refSog > 0 ? (minTurnSog / refSog) : 1;
+
+      // 2針路の中間方位（短い弧の二等分角）
+      const bisectorWind = normDeg(preMean.deg + turnDiff * 0.5);
+
+      // ジャイブ除外：風上回りの減速（最低8%減速または0.3kt以上減速）があるか、
+      // もしくは現在の基準風軸から±80°以内であることを確認
+      const speedDropped = (dropRatio <= 0.92) || ((refSog - minTurnSog) >= 0.30);
+      const nearKnownUpwind = Math.abs(angleDiffDeg(bisectorWind, state.baseWindDir)) <= 80;
+      if (!speedDropped && !nearKnownUpwind) return;
+
+      const halfDeg = openDeg * 0.5;
+      state.boatTackStats[boatId] = {
+        openDeg,
+        halfDeg,
+        windEstDeg: bisectorWind,
+        t: pivotT,
+        detectedAt: latest.t
+      };
+
+      state.tackEvents.push({
+        boatId,
+        t: latest.t,
+        openDeg,
+        halfDeg,
+        windDir: bisectorWind,
+        weight: speedDropped ? 2.0 : 1.1
+      });
+      // 直近10分以内のタックイベントのみ保持
+      const cutoff = latest.t - 600000;
+      state.tackEvents = state.tackEvents.filter(ev => ev.t >= cutoff);
+    }
+
+    // タック履歴＋現在のポート/スターボ艇団から風軸を総合推定
+    function updateWindAxisEstimation() {
+      const now = Date.now();
+      const recentTacks = state.tackEvents.filter(ev => (now - ev.t) <= 360000); // 直近6分
+
+      const candDirs = [];
+      const candWeights = [];
+      let sourceText = '';
+
+      // 1) 最優先：検出されたタックの二等分角（時間減衰つき重み）
+      recentTacks.forEach(ev => {
+        const ageMin = (now - ev.t) / 60000;
+        const w = ev.weight * Math.max(0.35, 1.0 - ageMin * 0.12);
+        candDirs.push(ev.windDir);
+        candWeights.push(w);
+      });
+
+      if (recentTacks.length > 0) {
+        sourceText = `タック${recentTacks.length}回から推定`;
+      }
+
+      // 2) 補助：現在同時に走っている複数艇のポート・スターボ開き角（64°〜116°）ペア
+      const movingBoats = state.liveBoats.filter(b => b.sog >= 1.2);
+      let pairCount = 0;
+      for (let i = 0; i < movingBoats.length; i++) {
+        for (let j = i + 1; j < movingBoats.length; j++) {
+          const diff = angleDiffDeg(movingBoats[j].cog, movingBoats[i].cog);
+          const absD = Math.abs(diff);
+          if (absD >= 64 && absD <= 116) {
+            const mid = normDeg(movingBoats[i].cog + diff * 0.5);
+            // タック未検出時は基準風軸から±85°側を優先（下りクォーター誤認を抑制）
+            const refDir = candDirs.length > 0 ? circularMean(candDirs, candWeights).deg : state.baseWindDir;
+            if (Math.abs(angleDiffDeg(mid, refDir)) <= 85) {
+              candDirs.push(mid);
+              candWeights.push(0.45);
+              pairCount++;
+            }
+          }
+        }
+      }
+
+      if (recentTacks.length === 0 && pairCount > 0) {
+        sourceText = `P/S並走(${pairCount}組)から推定`;
+      }
+
+      const est = circularMean(candDirs, candWeights);
+      if (est && est.r >= 0.45) {
+        if (state.estimatedWindDir === null) {
+          state.estimatedWindDir = est.deg;
+        } else {
+          // 急激な針飛びを抑えるスムージング
+          const step = angleDiffDeg(est.deg, state.estimatedWindDir) * 0.35;
+          state.estimatedWindDir = normDeg(state.estimatedWindDir + step);
+        }
+        state.estimatedWindSource = sourceText;
+
+        // 自動追従がONの場合は基準風軸へ滑らかに反映
+        if (state.autoFollowEstWind) {
+          const delta = angleDiffDeg(state.estimatedWindDir, state.baseWindDir);
+          if (Math.abs(delta) >= 0.4) {
+            state.baseWindDir = normDeg(state.baseWindDir + delta * 0.4);
+            const wSlider = document.getElementById('wind-dir-slider');
+            if (wSlider && document.activeElement !== wSlider) {
+              wSlider.value = String(Math.round(state.baseWindDir));
+            }
+            updateHeader();
+          }
+        }
+      } else if (state.liveBoats.length === 0) {
+        state.estimatedWindDir = null;
+        state.estimatedWindSource = '';
+      }
+
+      updateWindEstimationCardUI();
+    }
+
+    function updateWindEstimationCardUI() {
+      const srcBadge = document.getElementById('wind-est-source-badge');
+      const refVal   = document.getElementById('live-ref-wind-val');
+      const estVal   = document.getElementById('live-est-wind-val');
+      const applyBtn = document.getElementById('apply-est-wind-btn');
+      const cfgApply = document.getElementById('cfg-apply-est-wind-btn');
+      const autoBtn  = document.getElementById('auto-est-wind-btn');
+
+      const upCntEl   = document.getElementById('sum-upwind-cnt');
+      const upAngEl   = document.getElementById('sum-upwind-ang');
+      const downCntEl = document.getElementById('sum-downwind-cnt');
+      const tackCntEl = document.getElementById('sum-tack-cnt');
+
+      if (refVal) {
+        refVal.textContent = `${String(Math.round(state.baseWindDir)).padStart(3, '0')}° (${degToCompass(state.baseWindDir)})`;
+      }
+
+      const hasEst = (state.estimatedWindDir !== null);
+      if (estVal) {
+        estVal.textContent = hasEst
+          ? `${String(Math.round(state.estimatedWindDir)).padStart(3, '0')}° (${degToCompass(state.estimatedWindDir)})`
+          : '--- (タック待ち)';
+      }
+      if (srcBadge) {
+        srcBadge.classList.toggle('live-ok', hasEst);
+        srcBadge.textContent = hasEst
+          ? state.estimatedWindSource
+          : (state.liveBoats.length > 0 ? 'タック/並走解析中' : '航跡待機中');
+      }
+      if (applyBtn) applyBtn.disabled = !hasEst;
+      if (cfgApply) cfgApply.disabled = !hasEst;
+
+      if (autoBtn) {
+        autoBtn.classList.toggle('active', state.autoFollowEstWind);
+        autoBtn.textContent = state.autoFollowEstWind ? '🔄 自動追従 ON' : '🔄 自動追従 OFF';
+      }
+
+      // 登り・下り艇数と平均登り角の集計
+      let upCnt = 0, downCnt = 0, upAngSum = 0;
+      state.liveBoats.forEach(b => {
+        const sp = classifySailingPoint(b.cog, b.sog);
+        if (sp.leg === 'upwind') {
+          upCnt++;
+          upAngSum += sp.angleFromWind;
+        } else if (sp.leg === 'downwind') {
+          downCnt++;
+        }
+      });
+
+      if (upCntEl) upCntEl.textContent = String(upCnt);
+      if (upAngEl) upAngEl.textContent = upCnt > 0 ? `${(upAngSum / upCnt).toFixed(1)}°` : '--';
+      if (downCntEl) downCntEl.textContent = String(downCnt);
+      if (tackCntEl) tackCntEl.textContent = String(state.tackEvents.length);
+    }
+
+    function applyEstimatedWindToBase() {
+      if (state.estimatedWindDir === null) {
+        showToast('まだGPS航跡から風軸を推定できていません（1回タックするかP/S並走すると推定されます）');
+        return;
+      }
+      state.baseWindDir = normDeg(Math.round(state.estimatedWindDir));
+      applyAllSettingsToUI();
+      saveSharedConfig();
+      pushCoachMetaToCloud();
+      updateShiftMetricsFromBoats();
+      renderLiveBoatsList();
+      renderMap();
+      showToast(`GPS推定風軸 ${String(Math.round(state.baseWindDir)).padStart(3, '0')}° を基準風軸に反映しました`);
+    }
+
+    /* ============================================================
+       未接続時の「登り / 下り ＆ タック検出」テスト走行シミュレータ
+       ============================================================ */
+    function toggleSimBoats() {
+      if (state.simRunning) {
+        stopSimBoats(true);
+      } else {
+        startSimBoats();
+      }
+    }
+
+    function startSimBoats() {
+      if (state.cloudConnected || state.parentConnected) {
+        showToast('実機接続中のため実ロガー受信を優先します');
+        return;
+      }
+      state.simRunning = true;
+      state.liveTrails = {};
+      state.boatTackStats = {};
+      state.tackEvents = [];
+      state.estimatedWindDir = null;
+
+      // 真の風向きを 012° (NNE) に設定した3艇のテストシナリオ（選手ごとの登り角差・下りを再現）
+      const simTrueWind = 12;
+      state.simBoatsInternal = [
+        { id: 'L01', sail: 'JPN-101', name: '選手A(高角度42°)', x: -45, y: 15,  tackSign: -1, upAngle: 42, baseSog: 4.1, mode: 'up',   phaseSec: 0,  tackPeriod: 22, turnLeftSec: 0, targetCog: normDeg(simTrueWind - 42), cog: normDeg(simTrueWind - 42), sog: 4.1, trueWind: simTrueWind },
+        { id: 'L02', sail: 'JPN-102', name: '選手B(広角度48°)', x:  25, y: 10,  tackSign:  1, upAngle: 48, baseSog: 4.3, mode: 'up',   phaseSec: 8,  tackPeriod: 24, turnLeftSec: 0, targetCog: normDeg(simTrueWind + 48), cog: normDeg(simTrueWind + 48), sog: 4.3, trueWind: simTrueWind },
+        { id: 'L03', sail: 'JPN-103', name: '選手C(下りラン)',   x: -10, y: 295, tackSign:  1, upAngle: 162, baseSog: 4.7, mode: 'down', phaseSec: 3,  tackPeriod: 26, turnLeftSec: 0, targetCog: normDeg(simTrueWind + 162), cog: normDeg(simTrueWind + 162), sog: 4.7, trueWind: simTrueWind }
+      ];
+
+      updateSimButtonUI();
+      stepSimBoats();
+      fitCourseToView();
+      if (simTimer) clearInterval(simTimer);
+      simTimer = setInterval(stepSimBoats, 1000);
+      showToast('登り/下りテスト走行を開始しました（実際の風軸 012° でタック＆ランニング中）');
+    }
+
+    function stopSimBoats(notify = false) {
+      state.simRunning = false;
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      state.simBoatsInternal = [];
+      state.liveBoats = [];
+      state.liveTrails = {};
+      state.boatTackStats = {};
+      state.tackEvents = [];
+      state.estimatedWindDir = null;
+      state.estimatedWindSource = '';
+      updateSimButtonUI();
+      updateWindEstimationCardUI();
+      renderLiveBoatsList();
+      updateWifiBadgeUI();
+      renderMap();
+      if (notify) showToast('テスト走行を停止しました');
+    }
+
+    function stepSimBoats() {
+      if (!state.simRunning) return;
+      const dt = 1.0;
+      const boatsPayload = {};
+
+      state.simBoatsInternal.forEach(sb => {
+        sb.phaseSec += dt;
+
+        // 定期タック／ジャイブ開始
+        if (sb.phaseSec >= sb.tackPeriod && sb.turnLeftSec <= 0) {
+          sb.phaseSec = 0;
+          sb.tackSign *= -1;
+          sb.turnLeftSec = sb.mode === 'up' ? 4.0 : 2.5;
+          sb.targetCog = normDeg(sb.trueWind + sb.tackSign * sb.upAngle);
+        }
+
+        // 転針中の針路補間とタック特有の減速再現
+        if (sb.turnLeftSec > 0) {
+          sb.turnLeftSec = Math.max(0, sb.turnLeftSec - dt);
+          const diff = angleDiffDeg(sb.targetCog, sb.cog);
+          sb.cog = normDeg(sb.cog + clamp(diff * 0.45, -28, 28));
+          // 登りのタック時はしっかり減速、下りのジャイブはあまり減速しない
+          sb.sog = sb.mode === 'up' ? (sb.baseSog * 0.56) : (sb.baseSog * 0.90);
+        } else {
+          const jitter = (Math.random() - 0.5) * 2.2;
+          sb.cog = normDeg(sb.targetCog + jitter);
+          sb.sog = sb.baseSog + (Math.random() - 0.5) * 0.18;
+        }
+
+        // 1kt = 0.51444 m/s で座標更新
+        const speedMps = sb.sog * 0.51444;
+        const rad = sb.cog * Math.PI / 180;
+        sb.x += Math.sin(rad) * speedMps * dt;
+        sb.y += Math.cos(rad) * speedMps * dt;
+
+        // 海面エリア外まで行きすぎたら上下反転して往復練習を継続
+        if (sb.mode === 'up' && sb.y > 320) {
+          sb.mode = 'down';
+          sb.upAngle = 164;
+          sb.baseSog = 4.6;
+          sb.targetCog = normDeg(sb.trueWind + sb.tackSign * sb.upAngle);
+          sb.cog = sb.targetCog;
+        } else if (sb.mode === 'down' && sb.y < 15) {
+          sb.mode = 'up';
+          sb.upAngle = sb.id === 'L01' ? 42 : 46;
+          sb.baseSog = 4.1;
+          sb.targetCog = normDeg(sb.trueWind + sb.tackSign * sb.upAngle);
+          sb.cog = sb.targetCog;
+        }
+
+        const ll = localToLatLon(sb.x, sb.y);
+        boatsPayload[sb.id] = {
+          id: sb.id,
+          sail: sb.sail,
+          name: sb.name,
+          lat: ll.lat,
+          lon: ll.lon,
+          sog: sb.sog,
+          cog: sb.cog,
+          sats: 14,
+          hdop: 0.8,
+          updatedAt: Date.now()
+        };
+      });
+
+      ingestBoatsMap(boatsPayload);
+      renderMap();
+    }
+
+    function updateSimButtonUI() {
+      const btn = document.getElementById('toggle-sim-boats-btn');
+      if (!btn) return;
+      btn.classList.toggle('sim-on', state.simRunning);
+      btn.textContent = state.simRunning ? '⏹ テスト走行を停止' : '🧪 登り/下りテスト走行';
+    }
+
+    /* ============================================================
+       音声・ビープ通知
+       ・1分以上：毎分「◯分」のみ（「残り」なし）
+       ・1分未満〜20秒：10秒刻みで「50秒 / 40秒 / 30秒 / 20秒」のみ
        ・10秒〜0秒：「10, 9, 8, 7, 6, 5, 4, 3, 2, 1, ゼロ」のみ
-       ・タイマー開始時の余計な音声は鳴らさない
+       ・タイマー開始時のアナウンスなし
        ============================================================ */
     function ensureAudioCtx() {
       try {
@@ -1711,7 +2324,6 @@
       } catch (e) {}
     }
 
-    // iOS Safari等でタップ操作外からの音声合成がブロックされないよう無音アンロック
     function unlockSpeechSilently() {
       try {
         if (!('speechSynthesis' in window)) return;
@@ -1757,9 +2369,9 @@
 
     function isAnnounceTiming(sec) {
       if (sec < 0) return false;
-      if (sec >= 60) return (sec % 60 === 0);             // 1分までは毎分コール
-      if (sec >= 20) return (sec % 10 === 0);             // 50, 40, 30, 20秒
-      if (sec <= 10) return true;                         // 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+      if (sec >= 60) return (sec % 60 === 0);
+      if (sec >= 20) return (sec % 10 === 0);
+      if (sec <= 10) return true;
       return false;
     }
 
@@ -1775,7 +2387,6 @@
         return;
       }
 
-      // voice モード（余計な語句を付けず規定コールのみ発声）
       if (sec >= 60 && sec % 60 === 0) {
         speakText(`${sec / 60}分`);
       } else if (sec >= 20 && sec < 60 && sec % 10 === 0) {
@@ -1805,7 +2416,6 @@
        モード切替・スタートタイマー・共通終了処理
        ============================================================ */
     function setAppMode(mode) {
-      // ★「走り」を押した場合は「■ 終了」ボタンと完全に同じ動作を実行
       if (mode === 'run') {
         endStartOrRaceMode(false);
         return;
@@ -1825,7 +2435,6 @@
       showToast(mode === 'race' ? 'レースモードに切り替えました（タイマー待機中）' : 'スタートモードに切り替えました（タイマー待機中）');
     }
 
-    // ★共通終了処理：「走り」ボタンと全「■ 終了」ボタンから呼び出し
     function endStartOrRaceMode(fromEndButton = true) {
       const prevMode = state.appMode;
       const wasRunning = state.cdRunning;
@@ -1855,14 +2464,12 @@
     }
 
     function toggleCountdown() {
-      // 走りモードのまま設定タブから「▶ スタート」を押した場合は自動でスタートモードへ
       if (state.appMode === 'run') {
         state.appMode = 'start';
         syncModeButtonsUI();
       }
 
       if (state.cdRunning) {
-        // 一時停止
         if (state.cdEndEpochMs !== null) {
           state.cdRemainingSec = (state.cdEndEpochMs - Date.now()) / 1000;
         }
@@ -1872,7 +2479,6 @@
         pushCoachMetaToCloud();
         showToast('スタートタイマーを一時停止しました');
       } else {
-        // カウントダウン開始（※タイマー開始の音声アナウンスは不要のため発声しない）
         ensureAudioCtx();
         if (state.soundMode === 'voice') unlockSpeechSilently();
         const startFrom = (typeof state.cdRemainingSec === 'number') ? state.cdRemainingSec : getTimerConfiguredTotalSec();
@@ -2033,19 +2639,23 @@
       }
 
       if (bottomPill) {
-        bottomPill.classList.toggle('live', anyOnline);
+        bottomPill.classList.toggle('live', anyOnline || state.simRunning);
         if (state.cloudConnected) {
           bottomPill.textContent = `● クラウドLIVE中（受信 ${boatCount}艇）`;
         } else if (state.parentConnected) {
           bottomPill.textContent = `● 親機Wi-Fi接続中（受信 ${boatCount}艇）`;
+        } else if (state.simRunning) {
+          bottomPill.textContent = `🧪 テスト走行中（仮想 ${boatCount}艇・風軸推定中）`;
         } else {
           bottomPill.textContent = '● 未接続（単体パネル動作中）';
         }
       }
 
-      if (statusDot) statusDot.classList.toggle('connected', anyOnline);
+      if (statusDot) statusDot.classList.toggle('connected', anyOnline || state.simRunning);
       if (connTitle) {
-        if (anyOnline && boatCount === 0) {
+        if (state.simRunning) {
+          connTitle.textContent = '登り/下りテスト走行中（ボタン再タップで停止）';
+        } else if (anyOnline && boatCount === 0) {
           connTitle.textContent = '接続OK・OP艇ロガー受信待機中';
         } else if (!anyOnline) {
           connTitle.textContent = 'GPSロガー未接続（パネル操作・単体動作OK）';
@@ -2136,6 +2746,7 @@
     function ingestBoatsMap(boatsObj) {
       if (!boatsObj || typeof boatsObj !== 'object') {
         state.liveBoats = [];
+        updateWindAxisEstimation();
         renderLiveBoatsList();
         return;
       }
@@ -2171,8 +2782,8 @@
 
         const boatObj = {
           id,
-          sail: reg ? reg.sail : id,
-          name: reg ? reg.name : id,
+          sail: reg ? reg.sail : (b.sail || id),
+          name: reg ? reg.name : (b.name || id),
           color: reg ? reg.color : BOAT_PALETTE[idx % BOAT_PALETTE.length],
           x: bowX,
           y: bowY,
@@ -2192,13 +2803,16 @@
         if (!last || (now - last.t) >= 400 || Math.hypot(bowX - last.x, bowY - last.y) >= 0.3) {
           tr.push({ x: bowX, y: bowY, t: now, sog, cog });
           if (tr.length > 2400) tr.shift();
+          detectRecentTackForBoat(id);
         }
       });
 
       list.sort((a, b) => a.id.localeCompare(b.id));
       state.liveBoats = list;
+      updateWindAxisEstimation();
       updateShiftMetricsFromBoats();
       renderLiveBoatsList();
+      updateWifiBadgeUI();
     }
 
     function ingestRemoteMarks(marksObj) {
@@ -2239,6 +2853,7 @@
           const res = await fetchWithTimeout(`${state.cloudDbUrl}/.json`, {}, 3500);
           if (res.ok) {
             const data = await res.json();
+            if (state.simRunning) stopSimBoats(false);
             state.cloudConnected = true;
             if (data && typeof data === 'object') {
               if (data.parents && typeof data.parents === 'object') {
@@ -2261,6 +2876,7 @@
           const res = await fetchWithTimeout(`${PARENT_API_BASE}/status`, {}, 1800);
           if (res.ok) {
             const data = await res.json();
+            if (state.simRunning) stopSimBoats(false);
             state.parentConnected = true;
             const selfId = normalizeParentId(data.parentId || data.id || 'A');
             state.connectedSelfId = selfId;
@@ -2288,7 +2904,6 @@
 
     /* ============================================================
        マーク設置（5秒静止平均 ➔ OKで自動表示ON＆削除へ切替）
-       ※GPSロガー未接続時もテスト座標で一連の動作を確認可能
        ============================================================ */
     function renderMarksPanel() {
       const container = document.getElementById('marks-list');
@@ -2355,7 +2970,7 @@
       renderMarksPanel();
 
       const samples = [];
-      const totalSteps = 25; // 200ms × 25 = 5.0秒
+      const totalSteps = 25;
       let step = 0;
 
       const collectSample = () => {
@@ -2462,7 +3077,7 @@
     }
 
     /* ============================================================
-       ライブ艇リスト・風シフト集計・ヘッダー更新
+       ライブ艇リスト（登り/下りバッジ・風軸比角・VMG・タック角）・風シフト集計
        ============================================================ */
     function updateShiftMetricsFromBoats() {
       const sumLeft  = document.getElementById('sum-left-shift');
@@ -2512,10 +3127,10 @@
     }
 
     function renderLiveBoatsList() {
-      const listEl = document.getElementById('live-boats-list');
-      const emptyEl = document.getElementById('live-empty-box');
-      const cntEl = document.getElementById('visible-boats-count');
-      const allChk = document.getElementById('toggle-all-boats-chk');
+      const listEl   = document.getElementById('live-boats-list');
+      const emptyEl  = document.getElementById('live-empty-box');
+      const cntEl    = document.getElementById('visible-boats-count');
+      const allChk   = document.getElementById('toggle-all-boats-chk');
       const leaderEl = document.getElementById('potential-leader-label');
 
       const total = state.liveBoats.length;
@@ -2535,19 +3150,41 @@
       if (!listEl) return;
       listEl.innerHTML = '';
 
-      if (emptyEl) emptyEl.style.display = total === 0 ? 'flex' : 'none';
+      // 実ロガー未受信時またはテスト走行中は操作ボックスを表示（テスト停止ボタンが押せるように維持）
+      if (emptyEl) emptyEl.style.display = (total === 0 || state.simRunning) ? 'flex' : 'none';
 
       state.liveBoats.forEach(b => {
         const checked = state.visibleBoatIds.has(b.id);
+        const sp = classifySailingPoint(b.cog, b.sog);
+        const tackStat = state.boatTackStats[b.id];
+
+        const badgeCls = sp.leg === 'upwind' ? 'upwind' : (sp.leg === 'downwind' ? 'downwind' : (sp.leg === 'reach' ? 'reach' : ''));
+        const angleDetail = sp.leg === 'upwind'
+          ? `登り角 <strong>${sp.angleFromWind.toFixed(0)}°</strong>`
+          : (sp.leg === 'downwind' ? `風下角 <strong>${sp.downAngle.toFixed(0)}°</strong>` : `風軸比 <strong>${sp.angleFromWind.toFixed(0)}°</strong>`);
+        const vmgDetail = sp.leg === 'idle' ? 'VMG --' : `VMG <strong>${sp.vmg.toFixed(2)}kt</strong>`;
+        const tackDetail = tackStat
+          ? `直近タック <strong>${Math.round(tackStat.openDeg)}°</strong> (片<strong>${tackStat.halfDeg.toFixed(0)}°</strong>)`
+          : 'タック未検出';
+
         const row = document.createElement('div');
         row.className = 'live-boat-row';
         row.innerHTML = `
-          <label class="live-boat-left" style="cursor:pointer;">
-            <input type="checkbox" class="boat-chk" data-boat-toggle="${b.id}" ${checked ? 'checked' : ''} />
-            <span class="boat-dot" style="background:${b.color};"></span>
-            <span class="live-boat-name">${b.sail} / ${b.name}</span>
-          </label>
-          <span class="live-boat-metrics">${b.sog.toFixed(1)}kt / ${String(Math.round(b.cog)).padStart(3, '0')}°</span>
+          <div class="live-boat-top">
+            <label class="live-boat-left" style="cursor:pointer;">
+              <input type="checkbox" class="boat-chk" data-boat-toggle="${b.id}" ${checked ? 'checked' : ''} />
+              <span class="boat-dot" style="background:${b.color};"></span>
+              <span class="live-boat-name">${b.sail} / ${b.name}</span>
+            </label>
+            <div class="live-boat-right">
+              <span class="sail-state-badge ${badgeCls}">${sp.badgeText}</span>
+              <span class="live-boat-metrics">${b.sog.toFixed(1)}kt · ${String(Math.round(b.cog)).padStart(3, '0')}°</span>
+            </div>
+          </div>
+          <div class="live-boat-sub">
+            <span>${angleDetail} / ${vmgDetail}</span>
+            <span>${tackDetail}</span>
+          </div>
         `;
         listEl.appendChild(row);
       });
@@ -2594,6 +3231,7 @@
       const sw = document.getElementById('sum-base-wind');
       const cw = document.getElementById('cfg-wind-val');
       const ct = document.getElementById('cfg-tack-val');
+      const lw = document.getElementById('live-ref-wind-val');
 
       if (hw) hw.textContent = windTxt;
       if (hb) hb.textContent = bias.text;
@@ -2601,6 +3239,7 @@
       if (sw) sw.textContent = `${String(Math.round(state.baseWindDir)).padStart(3, '0')}°`;
       if (cw) cw.textContent = windTxt;
       if (ct) ct.textContent = `${state.baseTackAngle}°`;
+      if (lw) lw.textContent = windTxt;
     }
 
     function updateLegendUI() {
@@ -2609,7 +3248,11 @@
       const lbls  = document.getElementById('legend-labels');
       if (!title || !bar || !lbls) return;
 
-      if (state.colorMode === 'sog') {
+      if (state.colorMode === 'leg') {
+        title.textContent = '基準風軸に対する帆走レグ判定';
+        bar.className = 'legend-bar leg';
+        lbls.innerHTML = '<span style="color:var(--accent);">▲登り (〜68°)</span><span style="color:var(--orange);">▶横走</span><span style="color:var(--green);">▼下り (115°〜)</span>';
+      } else if (state.colorMode === 'sog') {
         title.textContent = '対地艇速（SOG・ノット）';
         bar.className = 'legend-bar sog';
         lbls.innerHTML = '<span style="color:#60a5fa;">1.5kt</span><span style="color:var(--green);">3.5kt</span><span style="color:var(--red);">5.5kt+</span>';
@@ -2708,7 +3351,7 @@
     }
 
     /* ============================================================
-       国土地理院 ダーク地図タイル描画（広域縮小〜100倍拡大対応）
+       国土地理院 ダーク地図タイル描画
        ============================================================ */
     function lonToTileX(lon, z) { return (lon + 180) / 360 * Math.pow(2, z); }
     function latToTileY(lat, z) {
@@ -2790,7 +3433,7 @@
     }
 
     /* ============================================================
-       海面キャンバス描画（グリッド・レイライン・マーク・艇・ポテンシャルライン）
+       海面キャンバス描画（グリッド・風軸インジケータ・マーク・艇・角度ラベル）
        ============================================================ */
     function drawGrid() {
       if (!state.showGrid) return;
@@ -2827,12 +3470,11 @@
     }
 
     function drawWindAxisIndicator() {
-      const windRad = state.baseWindDir * Math.PI / 180;
       const cx = seaW - 32;
       const cy = 84;
       seaCtx.save();
       seaCtx.translate(cx, cy);
-      seaCtx.fillStyle = 'rgba(9, 23, 43, 0.85)';
+      seaCtx.fillStyle = 'rgba(9, 23, 43, 0.88)';
       seaCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
       seaCtx.lineWidth = 1.2;
       seaCtx.beginPath();
@@ -2840,7 +3482,22 @@
       seaCtx.fill();
       seaCtx.stroke();
 
-      seaCtx.rotate(windRad + Math.PI);
+      // GPS推定風軸がある場合は薄い緑の破線矢印で重ねて比較表示
+      if (state.estimatedWindDir !== null) {
+        seaCtx.save();
+        seaCtx.rotate(state.estimatedWindDir * Math.PI / 180 + Math.PI);
+        seaCtx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+        seaCtx.lineWidth = 1.8;
+        seaCtx.setLineDash([3, 2]);
+        seaCtx.beginPath();
+        seaCtx.moveTo(0, -13);
+        seaCtx.lineTo(0, 11);
+        seaCtx.stroke();
+        seaCtx.restore();
+      }
+
+      // 現在の基準風軸（水色の実線矢印）
+      seaCtx.rotate(state.baseWindDir * Math.PI / 180 + Math.PI);
       seaCtx.strokeStyle = '#38bdf8';
       seaCtx.fillStyle = '#38bdf8';
       seaCtx.lineWidth = 2.2;
@@ -2945,11 +3602,21 @@
 
     function colorForTrailSegment(pt, boatColor) {
       if (state.colorMode === 'boat') return boatColor;
+      if (state.colorMode === 'leg') {
+        const sp = classifySailingPoint(pt.cog, pt.sog);
+        if (sp.leg === 'upwind') return '#38bdf8';
+        if (sp.leg === 'downwind') return '#34d399';
+        if (sp.leg === 'reach') return '#fb923c';
+        return '#64748b';
+      }
       if (state.colorMode === 'sog') {
         const r = clamp((pt.sog - 1.5) / 4.0, 0, 1);
         const hue = 215 - r * 215;
         return `hsl(${hue}, 88%, 62%)`;
       }
+      // axis モード（下り走行中は緑青系で区別しやすく、登りは理想タック角からのリフト/ヘダー色）
+      const absWind = Math.abs(angleDiffDeg(pt.cog, state.baseWindDir));
+      if (absWind >= 115) return 'rgba(52, 211, 153, 0.72)';
       const dev = clamp(computeAxisDeviation(pt.cog), -12, 12);
       const r = (dev + 12) / 24;
       const hue = r * 145;
@@ -3018,15 +3685,25 @@
         seaCtx.stroke();
         seaCtx.restore();
 
+        const sp = classifySailingPoint(b.cog, b.sog);
         seaCtx.save();
         seaCtx.font = '800 10.5px sans-serif';
         seaCtx.textAlign = 'center';
         seaCtx.strokeStyle = 'rgba(7, 20, 38, 0.92)';
         seaCtx.lineWidth = 3;
-        const lbl = `${b.sail} ${b.sog.toFixed(1)}kt`;
-        seaCtx.strokeText(lbl, p.sx, p.sy + 21);
+
+        const line1 = `${b.sail} ${b.sog.toFixed(1)}kt`;
+        seaCtx.strokeText(line1, p.sx, p.sy + 20);
         seaCtx.fillStyle = '#f8fafc';
-        seaCtx.fillText(lbl, p.sx, p.sy + 21);
+        seaCtx.fillText(line1, p.sx, p.sy + 20);
+
+        if (state.showBoatAngleOnMap && sp.leg !== 'idle') {
+          seaCtx.font = '800 9.5px sans-serif';
+          const angColor = sp.leg === 'upwind' ? '#38bdf8' : (sp.leg === 'downwind' ? '#34d399' : '#fb923c');
+          seaCtx.strokeText(sp.shortMapText, p.sx, p.sy + 32);
+          seaCtx.fillStyle = angColor;
+          seaCtx.fillText(sp.shortMapText, p.sx, p.sy + 32);
+        }
         seaCtx.restore();
       });
     }
@@ -3075,7 +3752,7 @@
     }
 
     /* ============================================================
-       ログ保存（ローカル保存・未接続時でも現設定＆マークで保存可能）
+       ログ保存
        ============================================================ */
     function saveCurrentSession() {
       try {
@@ -3090,10 +3767,12 @@
           savedAt: Date.now(),
           appMode: state.appMode,
           baseWindDir: state.baseWindDir,
+          estimatedWindDir: state.estimatedWindDir,
           baseTackAngle: state.baseTackAngle,
           marks: JSON.parse(JSON.stringify(state.marks)),
           boats: state.liveBoats,
-          trails: state.liveTrails
+          trails: state.liveTrails,
+          tackEvents: state.tackEvents
         };
         list.unshift(session);
         localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(list.slice(0, 30)));
@@ -3104,7 +3783,7 @@
     }
 
     /* ============================================================
-       設定UIの初期値同期（タブ1とタブ3の連動含む）
+       設定UI同期・タブ開閉・キャンバスジェスチャ
        ============================================================ */
     function applyAllSettingsToUI() {
       const cloudInp = document.getElementById('cloud-db-url-input');
@@ -3149,6 +3828,7 @@
       const optDark = document.getElementById('opt-dark-map');
       const optLay  = document.getElementById('opt-laylines');
       const optGrid = document.getElementById('opt-grid');
+      const optAng  = document.getElementById('opt-boat-angle');
       const optPot  = document.getElementById('toggle-potential-line-chk');
       const darkBtn = document.getElementById('dark-map-btn');
       const attrib  = document.getElementById('map-attrib');
@@ -3156,6 +3836,7 @@
       if (optDark) optDark.checked = state.showDarkMap;
       if (optLay)  optLay.checked  = state.showLaylines;
       if (optGrid) optGrid.checked = state.showGrid;
+      if (optAng)  optAng.checked  = state.showBoatAngleOnMap;
       if (optPot)  optPot.checked  = state.showPotentialLine;
       if (darkBtn) darkBtn.classList.toggle('active', state.showDarkMap);
       if (attrib)  attrib.classList.toggle('show', state.showDarkMap);
@@ -3164,6 +3845,8 @@
       updateCountdownUI();
       updateLegendUI();
       updateHeader();
+      updateWindEstimationCardUI();
+      updateSimButtonUI();
       updateWifiBadgeUI();
     }
 
@@ -3240,9 +3923,6 @@
       renderShiftGraph();
     }
 
-    /* ============================================================
-       キャンバス操作（パン＆ズームのみ・マーク手動ドラッグは無効）
-       ============================================================ */
     function bindCanvasGestures() {
       let dragging = false;
       let lastX = 0, lastY = 0;
@@ -3327,12 +4007,10 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // マップ左上：走り / スタート / レース（※「走り」は終了と同一動作）
       document.querySelectorAll('#app-mode-group .seg-btn').forEach(btn => {
         btn.addEventListener('click', () => setAppMode(btn.dataset.appmode));
       });
 
-      // 右パネル・ライブタブ：スタート / レース / ■ 終了
       document.querySelectorAll('#live-mode-group .live-mode-btn[data-livemode]').forEach(btn => {
         btn.addEventListener('click', () => setAppMode(btn.dataset.livemode));
       });
@@ -3360,6 +4038,21 @@
         const el = document.getElementById('timer-min-row');
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
+
+      // ★GPS風軸推定ボタン・自動追従・未接続テスト走行
+      document.getElementById('apply-est-wind-btn').addEventListener('click', applyEstimatedWindToBase);
+      document.getElementById('cfg-apply-est-wind-btn').addEventListener('click', applyEstimatedWindToBase);
+      document.getElementById('auto-est-wind-btn').addEventListener('click', () => {
+        state.autoFollowEstWind = !state.autoFollowEstWind;
+        saveSharedConfig();
+        if (state.autoFollowEstWind && state.estimatedWindDir !== null) {
+          applyEstimatedWindToBase();
+        } else {
+          updateWindEstimationCardUI();
+        }
+        showToast(state.autoFollowEstWind ? 'GPS推定風軸への自動追従をONにしました' : 'GPS推定風軸への自動追従をOFFにしました');
+      });
+      document.getElementById('toggle-sim-boats-btn').addEventListener('click', toggleSimBoats);
 
       document.querySelectorAll('#color-mode-group .seg-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3571,17 +4264,37 @@
         });
       });
 
+      // 基準風軸スライダー＆±1°/±5°微調整ボタン（手動変更時は自動追従をOFFにして固定）
       document.getElementById('wind-dir-slider').addEventListener('input', e => {
         state.baseWindDir = normDeg(Number(e.target.value));
+        if (state.autoFollowEstWind) state.autoFollowEstWind = false;
         updateHeader();
+        updateWindEstimationCardUI();
+        updateShiftMetricsFromBoats();
+        renderLiveBoatsList();
         saveSharedConfig();
         renderMap();
       });
       document.getElementById('wind-dir-slider').addEventListener('change', pushCoachMetaToCloud);
 
+      document.querySelectorAll('#wind-step-row .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const step = Number(btn.dataset.windStep) || 0;
+          state.baseWindDir = normDeg(Math.round(state.baseWindDir + step));
+          if (state.autoFollowEstWind) state.autoFollowEstWind = false;
+          applyAllSettingsToUI();
+          updateShiftMetricsFromBoats();
+          renderLiveBoatsList();
+          saveSharedConfig();
+          pushCoachMetaToCloud();
+          renderMap();
+        });
+      });
+
       document.getElementById('tack-angle-slider').addEventListener('input', e => {
         state.baseTackAngle = clamp(Number(e.target.value), 35, 55);
         updateHeader();
+        updateShiftMetricsFromBoats();
         saveSharedConfig();
         renderMap();
       });
@@ -3596,7 +4309,10 @@
         }
         const bearing = normDeg(Math.atan2(rc.x - pin.x, rc.y - pin.y) * 180 / Math.PI);
         state.baseWindDir = normDeg(bearing - 90);
+        state.autoFollowEstWind = false;
         applyAllSettingsToUI();
+        updateShiftMetricsFromBoats();
+        renderLiveBoatsList();
         saveSharedConfig();
         pushCoachMetaToCloud();
         renderMap();
@@ -3610,6 +4326,11 @@
       });
       document.getElementById('opt-grid').addEventListener('change', e => {
         state.showGrid = e.target.checked;
+        saveSharedConfig();
+        renderMap();
+      });
+      document.getElementById('opt-boat-angle').addEventListener('change', e => {
+        state.showBoatAngleOnMap = e.target.checked;
         saveSharedConfig();
         renderMap();
       });
