@@ -348,6 +348,78 @@
     .toast { position: fixed; left: 50%; top: calc(62px + var(--safe-top)); transform: translateX(-50%) translateY(-10px); padding: 9px 15px; border-radius: 10px; background: rgba(9, 23, 43, 0.96); border: 1px solid var(--accent); color: var(--text-main); font-size: 12px; font-weight: 800; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; max-width: 90vw; text-align: center; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* ==================== 削除・リセット確認モーダル ==================== */
+    .confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 12, 24, 0.78);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 300;
+    }
+    .confirm-backdrop.show { display: flex; }
+    .confirm-dialog {
+      width: min(340px, 92vw);
+      background: var(--bg-panel);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .confirm-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .confirm-msg {
+      font-size: 12.5px;
+      color: var(--text-main);
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+    .confirm-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.45;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      white-space: pre-line;
+    }
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .confirm-btn {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+    .confirm-btn.danger {
+      border-color: rgba(248, 113, 113, 0.85);
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+    }
+
     @media (max-width: 960px) { .header-metrics { display: none; } }
     @media (max-width: 768px) {
       .brand-sub, .nav-pill-btn { display: none; }
@@ -721,6 +793,18 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <div id="confirm-modal" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="confirm-dialog">
+      <div id="confirm-modal-title" class="confirm-title">⚠ 削除の確認</div>
+      <div id="confirm-modal-msg" class="confirm-msg"></div>
+      <div id="confirm-modal-sub" class="confirm-sub"></div>
+      <div class="confirm-actions">
+        <button id="confirm-cancel-btn" class="confirm-btn" type="button">キャンセル</button>
+        <button id="confirm-ok-btn" class="confirm-btn danger" type="button">削除する</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
     const SHARED_CONFIG_KEY    = 'dinghy_coach_shared_config_v1';
@@ -788,6 +872,7 @@
     const DARK_TILE_URL = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
     const tileCache = new Map();
     const MAX_TILE_CACHE = 180;
+
     /* ============================================================
        ユーティリティ・角度演算・座標変換・外れ値カット
        ============================================================ */
@@ -1546,6 +1631,59 @@
       showToast('全マークをリセットしました');
     }
 
+    let pendingConfirmAction = null;
+
+    function openConfirmModal({ title, message, subText = '', okLabel = '削除する', onConfirm }) {
+      const modal = document.getElementById('confirm-modal');
+      if (!modal) {
+        if (window.confirm(`${title}\n\n${message}`)) onConfirm?.();
+        return;
+      }
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = message;
+      const subEl = document.getElementById('confirm-modal-sub');
+      if (subEl) {
+        subEl.textContent = subText;
+        subEl.style.display = subText ? 'block' : 'none';
+      }
+      document.getElementById('confirm-ok-btn').textContent = okLabel;
+      pendingConfirmAction = onConfirm || null;
+      modal.classList.add('show');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      if (modal) modal.classList.remove('show');
+      pendingConfirmAction = null;
+    }
+
+    function requestDeleteMark(markId) {
+      const m = state.marks[markId];
+      if (!m) return;
+      const ll = localToLatLon(m.x, m.y);
+      openConfirmModal({
+        title: `⚠ 「${m.label}」を削除しますか？`,
+        message: `マーク「${m.label}」の設置データを削除し、海面マップから非表示にします。`,
+        subText: `現在位置: ${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}\n※クラウド・親機の同期データからも削除されます。`,
+        okLabel: `🗑 ${m.label} を削除`,
+        onConfirm: () => deleteMark(markId)
+      });
+    }
+
+    function requestResetAllMarks() {
+      const activeLabels = MARK_ORDER.filter(id => state.marks[id]?.active).map(id => state.marks[id].label);
+      const countTxt = activeLabels.length > 0
+        ? `設置中のマーク: ${activeLabels.join(', ')}（計${activeLabels.length}個）`
+        : '現在設置中のマークはありません（計測中の場合は中止されます）';
+      openConfirmModal({
+        title: '⚠ 全マークをリセットしますか？',
+        message: 'すべてのマークを未設置（非表示）に戻します。この操作は元に戻せません。',
+        subText: `${countTxt}\n※クラウド・親機の同期データもすべてリセットされます。`,
+        okLabel: '🗑 全リセット実行',
+        onConfirm: () => resetAllMarks()
+      });
+    }
+
     /* ============================================================
        リスト・シフト・描画・ログ保存・イベント
        ============================================================ */
@@ -1942,9 +2080,21 @@
         const pBtn = e.target.closest('[data-mark-parent]');
         if (pBtn) { state.marks[pBtn.dataset.markParent].sourceId = pBtn.dataset.parentId; saveSharedConfig(); renderMarksPanel(); return; }
         const aBtn = e.target.closest('[data-mark-action]');
-        if (aBtn) { const mid = aBtn.dataset.markAction, m = state.marks[mid]; if (!m) return; if (m.active && m.ok) deleteMark(mid); else startMark5SecPlacement(mid); }
+        if (aBtn) { const mid = aBtn.dataset.markAction, m = state.marks[mid]; if (!m) return; if (m.active && m.ok) requestDeleteMark(mid); else startMark5SecPlacement(mid); }
       });
-      document.getElementById('reset-marks-btn').addEventListener('click', resetAllMarks);
+      document.getElementById('reset-marks-btn').addEventListener('click', requestResetAllMarks);
+      document.getElementById('confirm-cancel-btn')?.addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-ok-btn')?.addEventListener('click', async () => {
+        const fn = pendingConfirmAction;
+        closeConfirmModal();
+        if (fn) await fn();
+      });
+      document.getElementById('confirm-modal')?.addEventListener('click', e => {
+        if (e.target.id === 'confirm-modal') closeConfirmModal();
+      });
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.getElementById('confirm-modal')?.classList.contains('show')) closeConfirmModal();
+      });
       document.getElementById('wifi-mini-badge').addEventListener('click', () => { if (!state.cloudDbUrl) { switchTab('settings'); document.getElementById('cloud-db-url-input')?.focus(); return; } pollParentGatewayOnce(); showToast('クラウド中継を再確認中...'); });
       document.getElementById('cloud-save-btn').addEventListener('click', () => {
         const val = (document.getElementById('cloud-db-url-input')?.value || '').trim().replace(/\/+$/, '');
