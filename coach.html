@@ -3003,6 +3003,68 @@
       bindCanvasGestures();
     }
 
+/* ============================================================
+       ★ Firebase クラウド名簿 (/registry.json) リアルタイム同期 (別端末連携)
+       ============================================================ */
+    let coachRegistrySse = null;
+    let coachRegistrySseUrl = '';
+
+    function applyCloudRegistryToCoach(remote) {
+      if (!remote || typeof remote !== 'object') return;
+      const loggers = Array.isArray(remote.loggers)
+        ? remote.loggers
+        : (remote.loggers && typeof remote.loggers === 'object' ? Object.values(remote.loggers) : []);
+      if (!loggers.length) return;
+
+      let localUpdated = 0;
+      try {
+        const cur = JSON.parse(localStorage.getItem(REGISTRY_STORAGE_KEY) || '{}');
+        localUpdated = Number(cur.updatedAt || 0);
+      } catch (e) {}
+
+      const remoteUpdated = Number(remote.updatedAt || 0);
+      if (remoteUpdated > 0 && remoteUpdated <= localUpdated) return;
+
+      try {
+        localStorage.setItem(REGISTRY_STORAGE_KEY, JSON.stringify(remote));
+        refreshRegistryAndRedraw();
+      } catch (e) {}
+    }
+
+    async function syncRegistryFromCloudOnce(dbUrl) {
+      const clean = String(dbUrl || '').trim().replace(/\/+$/, '').replace(/\.json$/, '');
+      if (!clean || !clean.startsWith('https://')) return;
+      try {
+        const res = await fetchWithTimeout(`${clean}/registry.json`, {}, 3200);
+        if (res.ok) {
+          const data = await res.json();
+          if (data) applyCloudRegistryToCoach(data);
+        }
+      } catch (e) {}
+    }
+
+    function connectCoachRegistryStream(dbUrl) {
+      const clean = String(dbUrl || '').trim().replace(/\/+$/, '').replace(/\.json$/, '');
+      if (!clean || !clean.startsWith('https://') || typeof EventSource === 'undefined') return;
+      if (coachRegistrySse && coachRegistrySseUrl === clean) return;
+      if (coachRegistrySse) { try { coachRegistrySse.close(); } catch (e) {} coachRegistrySse = null; }
+      coachRegistrySseUrl = clean;
+
+      try {
+        const es = new EventSource(`${clean}/registry.json`);
+        coachRegistrySse = es;
+        const handler = (ev) => {
+          if (!ev || !ev.data) return;
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.path === '/' && msg.data) applyCloudRegistryToCoach(msg.data);
+          } catch (err) {}
+        };
+        es.addEventListener('put', handler);
+        es.addEventListener('patch', handler);
+      } catch (e) {}
+    }
+
     function init() {
       loadRegistry();
       loadSharedConfig();
@@ -3012,7 +3074,18 @@
       bindEvents();
       resizeCanvases();
       cloudRecorder.startPeriodicTimer();
-      if (state.cloudDbUrl) liveEngine.connectFirebaseStream(state.cloudDbUrl);
+      if (state.cloudDbUrl) {
+        liveEngine.connectFirebaseStream(state.cloudDbUrl);
+        syncRegistryFromCloudOnce(state.cloudDbUrl);
+        connectCoachRegistryStream(state.cloudDbUrl);
+      }
+      // URL変更時や30秒おきにも名簿ストリーム接続を維持
+      setInterval(() => {
+        if (state.cloudDbUrl) {
+          connectCoachRegistryStream(state.cloudDbUrl);
+          if (!coachRegistrySse) syncRegistryFromCloudOnce(state.cloudDbUrl);
+        }
+      }, 30000);
       cdTickTimer = setInterval(tickCountdown, 100);
       pollParentGatewayOnce();
       pollTimer = setInterval(pollParentGatewayOnce, 2000);
