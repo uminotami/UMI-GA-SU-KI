@@ -886,11 +886,21 @@
     const MAX_TILE_CACHE = 180;
 
     /* ============================================================
-       ユーティリティ・角度演算・座標変換・外れ値カット
+       ユーティリティ・ロガーID正規化・座標変換・外れ値カット
        ============================================================ */
     function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
     function normDeg(d) { return ((d % 360) + 360) % 360; }
     function angleDiffDeg(a, b) { return ((a - b + 540) % 360) - 180; }
+
+    // "LOG-01" / "L1" / "L01" をすべて "L01" 形式に正規化
+    function normalizeLoggerKey(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      const m = s.match(/^LOG-0*(\d+)$/);
+      if (m) return `L${m[1].length === 1 ? '0' + m[1] : m[1]}`;
+      const m2 = s.match(/^L0*(\d+)$/);
+      if (m2) return `L${m2[1].length === 1 ? '0' + m2[1] : m2[1]}`;
+      return s;
+    }
 
     function medianNumber(values) {
       if (!values || values.length === 0) return 0;
@@ -947,11 +957,16 @@
     function localToLatLon(x, y) {
       return { lat: ORIGIN_LAT + (y / METERS_PER_LAT), lon: ORIGIN_LON + (x / METERS_PER_LON) };
     }
-    function applyBowOffsetToLocal(rawLocalX, rawLocalY, cogDeg) {
+
+    // loggers.html の個別バウ距離(customBowOffsetM)があれば優先適用、なければ共通バウ距離を使用
+    function applyBowOffsetToLocal(rawLocalX, rawLocalY, cogDeg, customBowOffsetM = null) {
+      const offsetM = (typeof customBowOffsetM === 'number' && Number.isFinite(customBowOffsetM))
+        ? customBowOffsetM
+        : state.bowOffsetM;
       const rad = cogDeg * Math.PI / 180;
       return {
-        x: rawLocalX + Math.sin(rad) * state.bowOffsetM,
-        y: rawLocalY + Math.cos(rad) * state.bowOffsetM
+        x: rawLocalX + Math.sin(rad) * offsetM,
+        y: rawLocalY + Math.cos(rad) * offsetM
       };
     }
 
@@ -1000,10 +1015,10 @@
        ============================================================ */
     class DinghySmoothLiveEngine {
       constructor() {
-        this.renderDelayMs    = 1150; // 1.15秒バッファ（確定した-0.5s点と0.0s点の間を滑らかに走行）
-        this.maxExtrapolateMs = 850;  // パケット遅延時の最大推測航法(0.85秒)
-        this.gapThresholdMs   = 5000; // 5秒以上途絶えた区間は破線ギャップ扱い
-        this.maxTrailPoints   = 4800; // 0.5秒刻み×40分相当をブラウザ内保持
+        this.renderDelayMs    = 1150;
+        this.maxExtrapolateMs = 850;
+        this.gapThresholdMs   = 5000;
+        this.maxTrailPoints   = 4800;
         this.boats            = new Map();
         this.sse              = null;
         this.sseUrl           = '';
@@ -1067,16 +1082,23 @@
         state.sseConnected = false;
       }
 
-      resolveBoatMeta(id, raw, colorIdx) {
-        const reg = state.registryMap[id];
+      // loggers.html の割当情報 (L01 / LOG-01 / skipper / color / bowOffsetM) をリアルタイム照合
+      resolveBoatMeta(id, rawMeta, colorIdx) {
+        const normId = normalizeLoggerKey(id);
+        const reg = state.registryMap[id] || state.registryMap[normId];
+        const rawObj = rawMeta || {};
+        const bowOffsetM = (reg && typeof reg.bowOffsetM === 'number' && Number.isFinite(reg.bowOffsetM))
+          ? reg.bowOffsetM
+          : state.bowOffsetM;
         return {
           id,
-          sail: reg ? reg.sail : (raw.sail || id),
-          name: reg ? reg.name : (raw.name || id),
-          color: reg ? reg.color : BOAT_PALETTE[colorIdx % BOAT_PALETTE.length],
-          sats: Number(raw.sats || 0),
-          hdop: Number(raw.hdop ?? 99.9),
-          via: raw.via || ''
+          sail: (reg && reg.sail) ? reg.sail : (rawObj.sail || id),
+          name: (reg && reg.name) ? reg.name : (rawObj.skipper || rawObj.name || id),
+          color: (reg && reg.color) ? reg.color : (rawObj.color || BOAT_PALETTE[colorIdx % BOAT_PALETTE.length]),
+          bowOffsetM,
+          sats: Number(rawObj.sats || 0),
+          hdop: Number(rawObj.hdop ?? 99.9),
+          via: rawObj.via || ''
         };
       }
 
@@ -1084,7 +1106,7 @@
         if (!state.liveTrails[id]) state.liveTrails[id] = [];
         const tr = state.liveTrails[id];
         const rawPt = latLonToLocal(kf.lat, kf.lon);
-        const bowPt = applyBowOffsetToLocal(rawPt.x, rawPt.y, kf.cog);
+        const bowPt = applyBowOffsetToLocal(rawPt.x, rawPt.y, kf.cog, meta.bowOffsetM);
         const last = tr[tr.length - 1];
 
         if (!last || kf.gap || (kf.t - last.t) >= 220 || Math.hypot(bowPt.x - last.x, bowPt.y - last.y) >= 0.18) {
@@ -1112,7 +1134,7 @@
         const remoteTs = Number(raw.updatedAt || raw.ts || 0);
         if (remoteTs > 1e12 && (nowEpoch - remoteTs) > 60000) return false;
 
-        const id = String(raw.id || rawKey).trim().toUpperCase();
+        const id = normalizeLoggerKey(raw.id || rawKey);
         if (!id) return false;
 
         if (!state.knownBoatIds.has(id)) {
@@ -1123,7 +1145,7 @@
         let st = this.boats.get(id);
         if (!st) {
           const cIdx = colorIdxHint >= 0 ? colorIdxHint : this.boats.size;
-          st = { id, colorIdx: cIdx, lastSig: '', lastRxEpoch: 0, keyframes: [], meta: {} };
+          st = { id, colorIdx: cIdx, lastSig: '', lastRxEpoch: 0, keyframes: [], rawMeta: {}, meta: {} };
           this.boats.set(id, st);
         }
 
@@ -1136,7 +1158,16 @@
         const gapMs = st.lastRxEpoch > 0 ? (nowEpoch - st.lastRxEpoch) : 0;
         const isGap = st.lastRxEpoch > 0 && gapMs > this.gapThresholdMs;
         st.lastRxEpoch = nowEpoch;
-        st.meta = this.resolveBoatMeta(id, raw, st.colorIdx);
+        st.rawMeta = {
+          sail: raw.sail || '',
+          skipper: raw.skipper || '',
+          name: raw.name || '',
+          color: raw.color || '',
+          sats: Number(raw.sats || 0),
+          hdop: Number(raw.hdop ?? 99.9),
+          via: raw.via || ''
+        };
+        st.meta = this.resolveBoatMeta(id, st.rawMeta, st.colorIdx);
 
         const sog = Number(raw.sog || 0);
         const cog = normDeg(Number(raw.cog || 0));
@@ -1267,14 +1298,15 @@
           if (now - st.lastRxEpoch > 60000) continue;
           const pos = this.interpolateBoatAt(st, renderEpoch);
           if (!pos) continue;
-          const meta = this.resolveBoatMeta(id, st.meta, st.colorIdx);
+          const meta = this.resolveBoatMeta(id, st.rawMeta, st.colorIdx);
           const rawLocal = latLonToLocal(pos.lat, pos.lon);
-          const bowLocal = applyBowOffsetToLocal(rawLocal.x, rawLocal.y, pos.cog);
+          const bowLocal = applyBowOffsetToLocal(rawLocal.x, rawLocal.y, pos.cog, meta.bowOffsetM);
           list.push({
             id,
             sail: meta.sail,
             name: meta.name,
             color: meta.color,
+            bowOffsetM: meta.bowOffsetM,
             x: bowLocal.x,
             y: bowLocal.y,
             lat: pos.lat,
@@ -1346,7 +1378,7 @@
         this.flushing       = false;
         this.isLeader       = true;
         this.lastFlushMs    = 0;
-        this.flushInterval  = 20000; // 20秒おきに差分のみクラウド追記
+        this.flushInterval  = 20000;
         this.timerId        = null;
       }
 
@@ -1379,7 +1411,6 @@
           color: meta.color || '#38bdf8'
         };
         if (!this.pendingByBoat[boatId]) this.pendingByBoat[boatId] = [];
-        // 軽量配列形式: [開始からの経過ms, x(0.1m), y(0.1m), lat(1e-7), lon(1e-7), sog(0.01kt), cog(0.1deg), gap(0/1)]
         this.pendingByBoat[boatId].push([
           Math.max(0, Math.round(pt.t - this.startedAt)),
           Math.round(pt.x * 10) / 10,
@@ -1450,7 +1481,6 @@
           this.flushing = true;
           const leader = await this.checkRecorderLeadership(baseUrl);
           if (!leader && !forceImmediate) {
-            // 他コーチ端末が代表記録中の場合はメモリ上の重複送信バッファをクリア
             this.pendingByBoat = {};
             this.pendingCount = 0;
             this.flushing = false;
@@ -1524,7 +1554,6 @@
           this.updateBadgeUI();
           return true;
         } catch (e) {
-          // 通信一時失敗時は次回チャンクへ戻す
           Object.keys(chunkPayload).forEach(bid => {
             this.pendingByBoat[bid] = (chunkPayload[bid] || []).concat(this.pendingByBoat[bid] || []);
           });
@@ -1541,30 +1570,99 @@
     const cloudRecorder = new CloudAutoRecorder();
 
     /* ============================================================
-       設定・名簿の保存＆読み込み
+       ★ 設定・loggers.html名簿の読み込み＆リアルタイムタブ間同期
        ============================================================ */
     function loadRegistry() {
       const map = {};
+      let assignedCnt = 0;
       try {
         const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.loggers) ? parsed.loggers : Object.values(parsed || {}));
+          const sailorMap = {};
+          if (Array.isArray(parsed?.sailors)) {
+            parsed.sailors.forEach(s => {
+              if (s && s.sailorId) sailorMap[s.sailorId] = s;
+            });
+          }
+
+          const list = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed?.loggers) ? parsed.loggers : Object.values(parsed || {}));
+
           list.forEach((item, idx) => {
-            if (!item) return;
-            const id = String(item.loggerId || item.id || '').trim().toUpperCase();
-            if (!id) return;
-            map[id] = { id, sail: item.sailNo || item.sail || id, name: item.sailorName || item.name || id, color: item.color || BOAT_PALETTE[idx % BOAT_PALETTE.length] };
+            if (!item || typeof item !== 'object') return;
+            // loggers.html で「未割当（待機）」になっているロガーはスキップ
+            if (item.active === false) return;
+
+            const linked = (item.sailorId && sailorMap[item.sailorId]) ? sailorMap[item.sailorId] : null;
+            const shortKey = normalizeLoggerKey(item.shortLabel || item.loggerId || item.id || '');
+            if (!shortKey) return;
+
+            const sail = String(item.sail || item.sailNo || linked?.sail || '').trim();
+            const name = String(item.skipper || item.sailorName || item.name || linked?.skipper || '').trim();
+            if (!sail && !name && !item.sailorId) return;
+
+            const bowVal = Number(item.bowOffsetM ?? linked?.bowOffsetM);
+            const bowOffsetM = (Number.isFinite(bowVal) && bowVal >= 0 && bowVal <= 10) ? bowVal : null;
+            const color = item.color || linked?.color || BOAT_PALETTE[idx % BOAT_PALETTE.length];
+
+            const entry = {
+              id: shortKey,
+              rawLoggerId: String(item.loggerId || shortKey).trim().toUpperCase(),
+              sail: sail || shortKey,
+              name: name || sail || shortKey,
+              color,
+              bowOffsetM
+            };
+
+            // "L01" と "LOG-01" のどちらで参照されても一致するように登録
+            map[shortKey] = entry;
+            if (entry.rawLoggerId && entry.rawLoggerId !== shortKey) {
+              map[entry.rawLoggerId] = entry;
+            }
+            assignedCnt++;
           });
         }
       } catch (e) {}
+
       state.registryMap = map;
       const el = document.getElementById('live-reg-summary');
       if (el) {
-        const cnt = Object.keys(state.registryMap).length;
-        el.textContent = cnt > 0 ? `登録済みロガー名簿: ${cnt}艇` : 'ロガー名簿未登録（L01〜L12で表示可能）';
+        el.textContent = assignedCnt > 0
+          ? `出艇割当済ロガー名簿: ${assignedCnt}艇`
+          : 'ロガー名簿未登録（L01〜L12で表示可能）';
+      }
+
+      // 記録中のセッション情報にも最新のセールNo・選手名・カラーを同期
+      if (cloudRecorder && cloudRecorder.boatsSummary) {
+        Object.keys(cloudRecorder.boatsSummary).forEach(bid => {
+          const reg = map[bid] || map[normalizeLoggerKey(bid)];
+          if (reg) {
+            cloudRecorder.boatsSummary[bid] = {
+              id: bid,
+              sail: reg.sail,
+              name: reg.name,
+              color: reg.color
+            };
+          }
+        });
       }
     }
+
+    function refreshRegistryAndRedraw() {
+      loadRegistry();
+      if (liveEngine) liveEngine.syncStateAndPanelThrottled(true);
+      if (typeof renderLiveBoatsList === 'function') renderLiveBoatsList();
+      if ((!liveEngine || !liveEngine.rafId) && typeof renderMap === 'function') renderMap();
+    }
+
+    // 別タブの loggers.html での変更やブラウザの「戻る」遷移時に自動で再反映
+    window.addEventListener('storage', (e) => {
+      if (!e.key || e.key === REGISTRY_STORAGE_KEY) refreshRegistryAndRedraw();
+    });
+    window.addEventListener('pageshow', () => refreshRegistryAndRedraw());
+    window.addEventListener('focus', () => refreshRegistryAndRedraw());
 
     function loadSharedConfig() {
       try {
