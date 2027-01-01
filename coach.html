@@ -1772,7 +1772,8 @@
       updateShiftMetricsFromBoats(); renderLiveBoatsList(); renderMap();
       showToast(`GPS推定風軸 ${String(Math.round(state.baseWindDir)).padStart(3, '0')}° を基準風軸に反映しました`);
     }
-/* ============================================================
+    // ==================== [前半ここまで：この直後に後半コードを貼り付けてください] ====================
+    /* ============================================================
        テスト走行シミュレータ（0.5秒×2点 $POS2 模擬対応）・音声・タイマー
        ============================================================ */
     function toggleSimBoats() { state.simRunning ? stopSimBoats(true) : startSimBoats(); }
