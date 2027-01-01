@@ -68,11 +68,19 @@
           </a>
           <div class="min-w-0">
             <h1 class="text-sm sm:text-lg font-black text-white truncate">ロガー登録・選手名簿</h1>
-            <p class="text-[11px] text-slate-400 truncate">出艇前の番号割当・載せ替え・個別バウ距離管理</p>
+            <p class="text-[11px] text-slate-400 truncate">出艇前の番号割当・載せ替え・個別バウ距離管理（クラウド同期対応）</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="header-cloud-badge"
+            type="button"
+            title="タップでクラウドと今すぐ同期"
+            class="inline-flex items-center px-2.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/45 text-sky-300 text-[11px] font-extrabold whitespace-nowrap transition"
+          >
+            ☁ 確認中...
+          </button>
           <span id="header-assigned-badge" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 text-xs font-extrabold tabular-nums">
             出艇 10 / 12台
           </span>
@@ -157,12 +165,40 @@
         <div id="roster-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
 
-      <!-- バックアップ・JSON共有 -->
-      <section class="rounded-2xl bg-marine-panel/80 border border-marine-border p-4 flex flex-col gap-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Firebaseクラウド同期 ＆ JSONバックアップ -->
+      <section class="rounded-2xl bg-marine-panel/80 border border-marine-border p-4 flex flex-col gap-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-marine-border">
+          <div class="min-w-0">
+            <h2 class="text-xs font-extrabold text-sky-300">☁ Firebase クラウドリアルタイム同期（PC ⇔ 海上iPhone・複数端末共有）</h2>
+            <p id="cloud-sync-detail" class="text-[11px] text-slate-400 mt-0.5 truncate">変更すると自動でクラウド（/registry）と localStorage の両方へ保存されます。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="cloud-pull-btn" type="button" class="px-3 py-1.5 rounded-xl bg-marine-input hover:bg-marine-card border border-sky-400/45 text-[11px] font-extrabold text-sky-300">
+              ⬇ クラウドから取得
+            </button>
+            <button id="cloud-push-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-[11px] font-extrabold text-emerald-300">
+              ⬆ 今すぐクラウド送信
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input
+            id="cloud-url-input"
+            type="url"
+            spellcheck="false"
+            placeholder="https://uminotami-a63ac-default-rtdb.asia-southeast1.firebasedatabase.app"
+            class="flex-1 px-3 py-2 rounded-xl bg-marine-input border border-marine-borderLight text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-400"
+          />
+          <button id="cloud-url-save-btn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/55 text-sky-200 text-xs font-black whitespace-nowrap">
+            URL保存＆接続
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <div>
-            <h2 class="text-xs font-extrabold text-white">💾 自動保存 ＆ JSONバックアップ</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">変更は即座に <code class="text-slate-300">localStorage</code> へ保存され、他画面と共有されます。</p>
+            <h2 class="text-xs font-extrabold text-white">💾 JSONバックアップ・手動移行</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">オフライン環境でのバックアップや一括インポートにも利用できます。</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="copy-json-btn" type="button" class="px-3 py-2 rounded-xl bg-marine-input hover:bg-marine-card border border-marine-borderLight text-xs font-extrabold text-slate-200">
@@ -191,6 +227,10 @@
 
   <script>
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
+    const SHARED_CONFIG_KEY    = 'dinghy_coach_shared_config_v1';
+    const DEFAULT_CLOUD_DB_URL = 'https://uminotami-a63ac-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const CLIENT_ID            = 'lg_' + Math.random().toString(36).slice(2, 9);
+
     const DEFAULT_SAILORS = [
       { sailorId: 'S01', sail: 'JPN 3550', skipper: 'Rui',   bowOffsetM: 1.0, color: '#22d3ee' },
       { sailorId: 'S02', sail: 'JPN 4102', skipper: 'Sota',  bowOffsetM: 1.0, color: '#34d399' },
@@ -209,11 +249,29 @@
     let state = {
       sailors: [],
       loggers: [],
+      updatedAt: 0, // 0=未保存の初期シード, 1=旧バージョンからの移行データ, >1=編集タイムスタンプ
+      cloudDbUrl: DEFAULT_CLOUD_DB_URL,
+      cloudStatus: 'idle',
+      dirtyCloud: false,
       view: 'assign',
       query: '',
       resetConfirmUntil: 0
     };
+
     let toastTimer = null;
+    let pushDebounceTimer = null;
+    let registrySse = null;
+    let pendingRemotePayload = null;
+
+    function cleanDbUrl(raw) {
+      return String(raw || '').trim().replace(/\/+$/, '').replace(/\.json$/, '');
+    }
+
+    function toArraySafe(val) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
+      return [];
+    }
 
     function isSandboxedPreviewEnvironment() {
       const proto = window.location.protocol;
@@ -263,34 +321,287 @@
       });
     }
 
-    function loadRegistry() {
+    /* ============================================================
+       クラウドURL設定の共有読込・保存（coach.htmlと自動連動）
+       ============================================================ */
+    function loadCloudConfig() {
+      let url = DEFAULT_CLOUD_DB_URL;
       try {
-        const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
+        const raw = localStorage.getItem(SHARED_CONFIG_KEY);
         if (raw) {
-          const p = JSON.parse(raw);
-          if (Array.isArray(p.sailors) && Array.isArray(p.loggers) && p.loggers.length > 0) {
-            state.sailors = p.sailors;
-            state.loggers = p.loggers;
-            return;
+          const cfg = JSON.parse(raw);
+          if (typeof cfg.cloudDbUrl === 'string') {
+            url = cleanDbUrl(cfg.cloudDbUrl);
           }
         }
       } catch (e) {}
-      state.sailors = JSON.parse(JSON.stringify(DEFAULT_SAILORS));
-      state.loggers = createDefaultLoggers(state.sailors);
-      saveRegistry();
+      try {
+        const dbParam = cleanDbUrl(new URLSearchParams(window.location.search).get('db') || '');
+        if (dbParam.startsWith('https://')) url = dbParam;
+      } catch (e) {}
+      state.cloudDbUrl = url;
+      const inp = document.getElementById('cloud-url-input');
+      if (inp) inp.value = state.cloudDbUrl;
     }
 
-    function saveRegistry() {
+    function saveCloudUrlToSharedConfig(newUrl) {
+      const cleaned = cleanDbUrl(newUrl);
+      if (cleaned && !cleaned.startsWith('https://')) {
+        showToast('https:// から始まる Firebase URL を入力してください');
+        return false;
+      }
+      state.cloudDbUrl = cleaned;
+      try {
+        const raw = localStorage.getItem(SHARED_CONFIG_KEY);
+        const cfg = raw ? JSON.parse(raw) : {};
+        cfg.cloudDbUrl = cleaned;
+        cfg.updatedAt = Date.now();
+        localStorage.setItem(SHARED_CONFIG_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+      return true;
+    }
+
+    function updateCloudBadgeUI(detailNote = '') {
+      const badge = document.getElementById('header-cloud-badge');
+      const detail = document.getElementById('cloud-sync-detail');
+      if (!badge) return;
+
+      if (!state.cloudDbUrl) {
+        badge.textContent = '☁ 未設定(端末保存)';
+        badge.className = 'inline-flex items-center px-2.5 py-1.5 rounded-full bg-slate-700/40 border border-slate-500/40 text-slate-300 text-[11px] font-extrabold whitespace-nowrap transition';
+        if (detail) detail.textContent = 'クラウドURL未設定（このブラウザの localStorage のみに保存中）';
+        return;
+      }
+
+      if (state.cloudStatus === 'syncing') {
+        badge.textContent = '⏳ クラウド同期中...';
+        badge.className = 'inline-flex items-center px-2.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold whitespace-nowrap transition';
+      } else if (state.cloudStatus === 'ok') {
+        badge.textContent = '☁ クラウド同期OK';
+        badge.className = 'inline-flex items-center px-2.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[11px] font-extrabold whitespace-nowrap transition';
+      } else if (state.cloudStatus === 'error') {
+        badge.textContent = '⚠ オフライン(端末保存済)';
+        badge.className = 'inline-flex items-center px-2.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-400/50 text-rose-300 text-[11px] font-extrabold whitespace-nowrap transition';
+      } else {
+        badge.textContent = '☁ 接続待機中';
+        badge.className = 'inline-flex items-center px-2.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/45 text-sky-300 text-[11px] font-extrabold whitespace-nowrap transition';
+      }
+
+      if (detail && detailNote) {
+        detail.textContent = detailNote;
+      } else if (detail && state.updatedAt > 1e12) {
+        const dt = new Date(state.updatedAt);
+        const pad = n => String(n).padStart(2, '0');
+        detail.textContent = `最終同期データ時刻: ${dt.getFullYear()}/${pad(dt.getMonth() + 1)}/${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+      }
+    }
+
+    /* ============================================================
+       ローカル＆Firebase 双方向同期ロジック (/registry.json)
+       ============================================================ */
+    function writeLocalStorageOnly() {
       try {
         localStorage.setItem(REGISTRY_STORAGE_KEY, JSON.stringify({
+          updatedAt: state.updatedAt,
+          updatedBy: CLIENT_ID,
           sailors: state.sailors,
           loggers: state.loggers
         }));
       } catch (e) {}
     }
 
+    function loadRegistryFromLocal() {
+      try {
+        const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          const loggers = toArraySafe(p.loggers);
+          const sailors = toArraySafe(p.sailors);
+          if (loggers.length > 0) {
+            state.sailors = sailors;
+            state.loggers = loggers;
+            // 既存の旧データ(updatedAt未付与)は 1 とし、クラウドが空なら初回アップロード、クラウドに新データがあればクラウド優先とする
+            state.updatedAt = Number(p.updatedAt) > 0 ? Number(p.updatedAt) : 1;
+            return;
+          }
+        }
+      } catch (e) {}
+      // ローカルが空の新規端末: updatedAt = 0 としてクラウドを上書きしないよう保護
+      state.sailors = JSON.parse(JSON.stringify(DEFAULT_SAILORS));
+      state.loggers = createDefaultLoggers(state.sailors);
+      state.updatedAt = 0;
+    }
+
+    function scheduleCloudPush(delayMs = 200) {
+      if (!state.cloudDbUrl) {
+        updateCloudBadgeUI();
+        return;
+      }
+      state.dirtyCloud = true;
+      state.cloudStatus = 'syncing';
+      updateCloudBadgeUI('クラウドへ変更を送信中...');
+      if (pushDebounceTimer) clearTimeout(pushDebounceTimer);
+      pushDebounceTimer = setTimeout(() => {
+        pushDebounceTimer = null;
+        pushRegistryToCloud(false);
+      }, delayMs);
+    }
+
+    // ユーザー操作による保存（ローカル即時保存 ＋ クラウドデバウンス送信）
+    function saveRegistry(debounceMs = 150) {
+      state.updatedAt = Date.now();
+      writeLocalStorageOnly();
+      scheduleCloudPush(debounceMs);
+    }
+
+    async function pushRegistryToCloud(useKeepalive = false) {
+      if (!state.cloudDbUrl) return false;
+      if (state.updatedAt <= 1) state.updatedAt = Date.now();
+
+      const payload = {
+        updatedAt: state.updatedAt,
+        updatedBy: CLIENT_ID,
+        sailors: state.sailors,
+        loggers: state.loggers
+      };
+      writeLocalStorageOnly();
+
+      try {
+        state.cloudStatus = 'syncing';
+        if (!useKeepalive) updateCloudBadgeUI();
+        const res = await fetch(`${state.cloudDbUrl}/registry.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          keepalive: useKeepalive
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.dirtyCloud = false;
+        state.cloudStatus = 'ok';
+        if (!useKeepalive) updateCloudBadgeUI();
+        return true;
+      } catch (e) {
+        state.cloudStatus = 'error';
+        if (!useKeepalive) updateCloudBadgeUI('クラウド送信失敗（ローカル保存済・オンライン復帰後に再送可能）');
+        return false;
+      }
+    }
+
+    function isEditingInputNow() {
+      const el = document.activeElement;
+      if (!el) return false;
+      if (el.id === 'search-input' || el.id === 'cloud-url-input') return false;
+      return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+    }
+
+    function applyRemoteRegistryPayload(remote, showNotification = false) {
+      if (!remote || typeof remote !== 'object') return false;
+      const rLoggers = toArraySafe(remote.loggers);
+      if (rLoggers.length === 0) return false;
+      const rSailors = toArraySafe(remote.sailors);
+      const rUpdated = Number(remote.updatedAt || 0);
+
+      state.sailors = rSailors;
+      state.loggers = rLoggers;
+      state.updatedAt = rUpdated > 0 ? rUpdated : Date.now();
+      state.dirtyCloud = false;
+      state.cloudStatus = 'ok';
+      writeLocalStorageOnly();
+      render();
+      updateCloudBadgeUI();
+      if (showNotification) showToast('☁ クラウドの最新ロガー割当・選手名簿を反映しました');
+      return true;
+    }
+
+    async function pullRegistryFromCloud(forceOverwrite = false) {
+      if (!state.cloudDbUrl) {
+        updateCloudBadgeUI();
+        return false;
+      }
+      state.cloudStatus = 'syncing';
+      updateCloudBadgeUI('クラウドの名簿データを確認中...');
+
+      try {
+        const res = await fetch(`${state.cloudDbUrl}/registry.json`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remote = await res.json();
+        const rLoggers = remote ? toArraySafe(remote.loggers) : [];
+
+        // 1) クラウド側にまだ /registry が一度も作られていない場合 -> 現在のデータを初回アップロード
+        if (!remote || rLoggers.length === 0) {
+          if (state.updatedAt === 0) state.updatedAt = Date.now();
+          await pushRegistryToCloud(false);
+          updateCloudBadgeUI('クラウドへ初回ロガー名簿をアップロードしました');
+          return true;
+        }
+
+        const rUpdated = Number(remote.updatedAt || 0);
+
+        // 2) 強制取得、または新規端末(updatedAt=0)、またはクラウド側の方が新しい場合 -> クラウドを採用
+        if (forceOverwrite || state.updatedAt <= 1 || rUpdated > state.updatedAt) {
+          applyRemoteRegistryPayload(remote, forceOverwrite);
+          return true;
+        }
+
+        // 3) オフライン編集等でローカルの方が新しい場合 -> ローカルをクラウドへ送信
+        if (state.updatedAt > rUpdated) {
+          await pushRegistryToCloud(false);
+          return true;
+        }
+
+        state.cloudStatus = 'ok';
+        updateCloudBadgeUI();
+        return true;
+      } catch (e) {
+        // ローカルが空だった場合は最低限初期データをローカル保存
+        if (state.updatedAt === 0) writeLocalStorageOnly();
+        state.cloudStatus = 'error';
+        updateCloudBadgeUI('クラウド未接続（端末内の保存データで動作中）');
+        return false;
+      }
+    }
+
+    function connectRegistryStream() {
+      if (registrySse) {
+        try { registrySse.close(); } catch (e) {}
+        registrySse = null;
+      }
+      if (!state.cloudDbUrl || typeof EventSource === 'undefined') return;
+
+      try {
+        const es = new EventSource(`${state.cloudDbUrl}/registry.json`);
+        registrySse = es;
+
+        const onSseEvent = (ev) => {
+          if (!ev || !ev.data) return;
+          try {
+            const msg = JSON.parse(ev.data);
+            if (!msg || !msg.data) return;
+            if (msg.path === '/' && typeof msg.data === 'object') {
+              const remote = msg.data;
+              if (remote.updatedBy === CLIENT_ID) return; // 自分の送信エコーは無視（入力フォーカス保護）
+              const rUpdated = Number(remote.updatedAt || 0);
+              if (rUpdated > 0 && rUpdated <= state.updatedAt) return;
+
+              if (isEditingInputNow()) {
+                pendingRemotePayload = remote;
+              } else {
+                applyRemoteRegistryPayload(remote, true);
+              }
+            }
+          } catch (err) {}
+        };
+
+        es.addEventListener('put', onSseEvent);
+        es.addEventListener('patch', onSseEvent);
+      } catch (e) {}
+    }
+
+    /* ============================================================
+       UI描画・割当・名簿編集
+       ============================================================ */
     function updateBadges() {
-      const assigned = state.loggers.filter(l => l.active && l.sail.trim()).length;
+      const assigned = state.loggers.filter(l => l.active && String(l.sail || '').trim()).length;
       const hb = document.getElementById('header-assigned-badge');
       if (hb) hb.textContent = `出艇 ${assigned} / ${state.loggers.length}台`;
       const rb = document.getElementById('roster-count-badge');
@@ -320,13 +631,13 @@
       if (!lg) return;
       if (!val) {
         lg.active = false; lg.sailorId = ''; lg.sail = ''; lg.skipper = '';
-        saveRegistry(); render(); showToast(`${lg.shortLabel} を未割当にしました`); return;
+        saveRegistry(100); render(); showToast(`${lg.shortLabel} を未割当にしました`); return;
       }
       if (val === '__custom__') {
         lg.active = true; lg.sailorId = '__custom__';
-        if (!lg.sail.trim()) lg.sail = `JPN ${3800 + lg.slotIdx}`;
-        if (!lg.skipper.trim()) lg.skipper = 'Guest';
-        saveRegistry(); render(); showToast(`${lg.shortLabel} を手入力に設定しました`); return;
+        if (!String(lg.sail || '').trim()) lg.sail = `JPN ${3800 + lg.slotIdx}`;
+        if (!String(lg.skipper || '').trim()) lg.skipper = 'Guest';
+        saveRegistry(100); render(); showToast(`${lg.shortLabel} を手入力に設定しました`); return;
       }
       const sailor = state.sailors.find(s => s.sailorId === val);
       if (!sailor) return;
@@ -341,7 +652,7 @@
       lg.sail = sailor.sail; lg.skipper = sailor.skipper;
       lg.bowOffsetM = Number.isFinite(sailor.bowOffsetM) ? sailor.bowOffsetM : 1.0;
       lg.color = sailor.color || '#38bdf8';
-      saveRegistry(); render();
+      saveRegistry(100); render();
       showToast(movedFrom ? `${sailor.sail} を ${movedFrom} → ${lg.shortLabel} に載せ替えました` : `${lg.shortLabel} に ${sailor.sail} を割当ました`);
     }
 
@@ -349,7 +660,7 @@
       const wrap = document.getElementById('logger-jump-chips');
       wrap.innerHTML = '';
       state.loggers.forEach(lg => {
-        const active = lg.active && lg.sail.trim();
+        const active = lg.active && String(lg.sail || '').trim();
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = lg.shortLabel;
@@ -379,8 +690,8 @@
       });
 
       state.loggers.forEach(lg => {
-        const isAssigned = lg.active && (lg.sailorId || lg.sail.trim());
-        const hay = `${lg.shortLabel} ${lg.sail} ${lg.skipper}`.toLowerCase();
+        const isAssigned = lg.active && (lg.sailorId || String(lg.sail || '').trim());
+        const hay = `${lg.shortLabel} ${lg.sail || ''} ${lg.skipper || ''}`.toLowerCase();
         if (q && !hay.includes(q)) return;
 
         const card = document.createElement('div');
@@ -416,11 +727,11 @@
           grid.className = 'grid grid-cols-2 gap-2';
 
           const iSail = document.createElement('input');
-          iSail.type = 'text'; iSail.value = lg.sail; iSail.maxLength = 16; iSail.placeholder = 'セールNo';
+          iSail.type = 'text'; iSail.value = lg.sail || ''; iSail.maxLength = 16; iSail.placeholder = 'セールNo';
           iSail.className = 'px-2.5 py-2 rounded-xl bg-marine-input border border-marine-borderLight text-base sm:text-xs font-extrabold text-white';
 
           const iSkip = document.createElement('input');
-          iSkip.type = 'text'; iSkip.value = lg.skipper; iSkip.maxLength = 18; iSkip.placeholder = '選手名';
+          iSkip.type = 'text'; iSkip.value = lg.skipper || ''; iSkip.maxLength = 18; iSkip.placeholder = '選手名';
           iSkip.className = 'px-2.5 py-2 rounded-xl bg-marine-input border border-marine-borderLight text-base sm:text-xs font-extrabold text-white';
 
           grid.appendChild(iSail);
@@ -434,7 +745,7 @@
           bowWrap.className = 'flex items-center gap-1.5 text-xs text-slate-400';
           const iBow = document.createElement('input');
           iBow.type = 'number'; iBow.inputMode = 'decimal'; iBow.step = '0.1'; iBow.min = '0'; iBow.max = '10';
-          iBow.value = Number(lg.bowOffsetM).toFixed(1);
+          iBow.value = Number(lg.bowOffsetM ?? 1.0).toFixed(1);
           iBow.className = 'w-16 px-2 py-1.5 rounded-lg bg-marine-input border border-marine-borderLight text-base sm:text-xs font-bold text-center text-white tabular-nums';
           bowWrap.append('バウ', iBow, 'm');
 
@@ -452,27 +763,28 @@
             regBtn.className = 'px-2.5 py-1.5 rounded-lg bg-sky-400/15 border border-sky-400/50 text-sky-300 text-[11px] font-extrabold';
             regBtn.addEventListener('click', () => {
               const id = `S${Date.now().toString(36).slice(-4)}`;
-              state.sailors.push({ sailorId: id, sail: lg.sail.trim() || 'JPN 0000', skipper: lg.skipper.trim() || 'Sailor', bowOffsetM: lg.bowOffsetM, color: lg.color });
+              state.sailors.push({ sailorId: id, sail: String(lg.sail || '').trim() || 'JPN 0000', skipper: String(lg.skipper || '').trim() || 'Sailor', bowOffsetM: lg.bowOffsetM, color: lg.color });
               lg.sailorId = id;
-              saveRegistry(); render(); showToast('選手名簿に登録しました');
+              saveRegistry(100); render(); showToast('選手名簿に登録しました');
             });
             rightWrap.appendChild(regBtn);
           }
 
-          const sync = () => {
+          const syncContinuous = () => {
             if (lg.sailorId && lg.sailorId !== '__custom__') {
               const s = state.sailors.find(x => x.sailorId === lg.sailorId);
               if (s) { s.sail = lg.sail; s.skipper = lg.skipper; s.bowOffsetM = lg.bowOffsetM; s.color = lg.color; }
             }
-            saveRegistry();
+            updateBadges();
+            saveRegistry(450); // 連続入力中は450msデバウンスでクラウド送信
           };
-          iSail.addEventListener('input', (e) => { lg.sail = e.target.value; sync(); });
-          iSkip.addEventListener('input', (e) => { lg.skipper = e.target.value; sync(); });
+          iSail.addEventListener('input', (e) => { lg.sail = e.target.value; syncContinuous(); });
+          iSkip.addEventListener('input', (e) => { lg.skipper = e.target.value; syncContinuous(); });
           iBow.addEventListener('input', (e) => {
             const v = parseFloat(e.target.value);
-            if (Number.isFinite(v) && v >= 0 && v <= 10) { lg.bowOffsetM = Math.round(v * 10) / 10; sync(); }
+            if (Number.isFinite(v) && v >= 0 && v <= 10) { lg.bowOffsetM = Math.round(v * 10) / 10; syncContinuous(); }
           });
-          iColor.addEventListener('input', (e) => { lg.color = e.target.value; sync(); });
+          iColor.addEventListener('input', (e) => { lg.color = e.target.value; syncContinuous(); });
 
           foot.appendChild(bowWrap);
           foot.appendChild(rightWrap);
@@ -520,7 +832,7 @@
           btn.textContent = '空きへ割当';
           btn.className = 'px-2.5 py-1 rounded-lg bg-sky-400/15 border border-sky-400/50 text-sky-300 text-[11px] font-extrabold';
           btn.addEventListener('click', () => {
-            const free = state.loggers.find(l => !l.active || !l.sail.trim());
+            const free = state.loggers.find(l => !l.active || !String(l.sail || '').trim());
             if (!free) { showToast('空きロガーがありません'); return; }
             assignSailor(free.loggerId, s.sailorId);
           });
@@ -534,7 +846,7 @@
           state.loggers.forEach(l => {
             if (l.sailorId === s.sailorId) { l.active = false; l.sailorId = ''; l.sail = ''; l.skipper = ''; }
           });
-          saveRegistry(); render(); showToast(`${s.sail} を名簿から削除しました`);
+          saveRegistry(100); render(); showToast(`${s.sail} を名簿から削除しました`);
         });
         right.appendChild(del);
         top.append(left, right);
@@ -542,30 +854,30 @@
         const edits = document.createElement('div');
         edits.className = 'grid grid-cols-3 gap-2';
         const iSail = document.createElement('input');
-        iSail.type = 'text'; iSail.value = s.sail; iSail.maxLength = 16;
+        iSail.type = 'text'; iSail.value = s.sail || ''; iSail.maxLength = 16;
         iSail.className = 'px-2.5 py-1.5 rounded-lg bg-marine-input border border-marine-borderLight text-base sm:text-xs font-bold text-white';
         const iName = document.createElement('input');
-        iName.type = 'text'; iName.value = s.skipper; iName.maxLength = 18;
+        iName.type = 'text'; iName.value = s.skipper || ''; iName.maxLength = 18;
         iName.className = 'px-2.5 py-1.5 rounded-lg bg-marine-input border border-marine-borderLight text-base sm:text-xs font-bold text-white';
         const iBow = document.createElement('input');
         iBow.type = 'number'; iBow.inputMode = 'decimal'; iBow.step = '0.1'; iBow.min = '0'; iBow.max = '10';
-        iBow.value = Number(s.bowOffsetM).toFixed(1);
+        iBow.value = Number(s.bowOffsetM ?? 1.0).toFixed(1);
         iBow.className = 'px-2 py-1.5 rounded-lg bg-marine-input border border-marine-borderLight text-base sm:text-xs font-bold text-center text-white tabular-nums';
 
-        const sync = () => {
+        const syncRosterContinuous = () => {
           title.textContent = `${s.sail} / ${s.skipper}`;
           state.loggers.forEach(l => {
             if (l.sailorId === s.sailorId) { l.sail = s.sail; l.skipper = s.skipper; l.bowOffsetM = s.bowOffsetM; l.color = s.color; }
           });
-          saveRegistry(); updateBadges();
+          saveRegistry(450); updateBadges();
         };
-        iSail.addEventListener('input', (e) => { s.sail = e.target.value; sync(); });
-        iName.addEventListener('input', (e) => { s.skipper = e.target.value; sync(); });
+        iSail.addEventListener('input', (e) => { s.sail = e.target.value; syncRosterContinuous(); });
+        iName.addEventListener('input', (e) => { s.skipper = e.target.value; syncRosterContinuous(); });
         iBow.addEventListener('input', (e) => {
           const v = parseFloat(e.target.value);
-          if (Number.isFinite(v) && v >= 0 && v <= 10) { s.bowOffsetM = Math.round(v * 10) / 10; sync(); }
+          if (Number.isFinite(v) && v >= 0 && v <= 10) { s.bowOffsetM = Math.round(v * 10) / 10; syncRosterContinuous(); }
         });
-        cPick.addEventListener('input', (e) => { s.color = e.target.value; sync(); });
+        cPick.addEventListener('input', (e) => { s.color = e.target.value; syncRosterContinuous(); });
 
         edits.append(iSail, iName, iBow);
         row.append(top, edits);
@@ -596,12 +908,12 @@
           loggerId: `LOG-${num}`, shortLabel: `L${num}`, slotIdx: n - 1,
           active: false, sailorId: '', sail: '', skipper: '', bowOffsetM: 1.0, color: '#38bdf8'
         });
-        saveRegistry(); render(); showToast(`ロガー L${num} を追加しました`);
+        saveRegistry(100); render(); showToast(`ロガー L${num} を追加しました`);
       });
 
       document.getElementById('unassign-all-btn').addEventListener('click', () => {
         state.loggers.forEach(l => { l.active = false; l.sailorId = ''; l.sail = ''; l.skipper = ''; });
-        saveRegistry(); render(); showToast('全ロガーを未割当にしました');
+        saveRegistry(100); render(); showToast('全ロガーを未割当にしました');
       });
 
       document.getElementById('add-sailor-btn').addEventListener('click', () => {
@@ -613,11 +925,52 @@
         state.sailors.push({ sailorId: `S${Date.now().toString(36).slice(-5)}`, sail, skipper, bowOffsetM: bow, color });
         document.getElementById('new-sail').value = '';
         document.getElementById('new-skipper').value = '';
-        saveRegistry(); render(); showToast(`${sail} を名簿に追加しました`);
+        saveRegistry(100); render(); showToast(`${sail} を名簿に追加しました`);
+      });
+
+      // Firebase クラウド操作イベント
+      document.getElementById('header-cloud-badge').addEventListener('click', async () => {
+        if (!state.cloudDbUrl) {
+          document.getElementById('cloud-url-input')?.focus();
+          return;
+        }
+        if (state.dirtyCloud) {
+          const ok = await pushRegistryToCloud(false);
+          if (ok) showToast('☁ クラウドへ最新の割当を送信しました');
+        } else {
+          await pullRegistryFromCloud(false);
+          showToast('☁ クラウドと同期確認しました');
+        }
+      });
+
+      document.getElementById('cloud-url-save-btn').addEventListener('click', async () => {
+        const val = document.getElementById('cloud-url-input').value;
+        if (!saveCloudUrlToSharedConfig(val)) return;
+        connectRegistryStream();
+        if (state.cloudDbUrl) {
+          await pullRegistryFromCloud(false);
+          showToast('☁ クラウドURLを保存し同期を開始しました');
+        } else {
+          updateCloudBadgeUI();
+          showToast('クラウド同期を解除しました（端末保存のみ）');
+        }
+      });
+
+      document.getElementById('cloud-pull-btn').addEventListener('click', async () => {
+        if (!state.cloudDbUrl) { showToast('先にクラウドURLを設定してください'); return; }
+        const ok = await pullRegistryFromCloud(true);
+        if (!ok) showToast('クラウドからの取得に失敗しました');
+      });
+
+      document.getElementById('cloud-push-btn').addEventListener('click', async () => {
+        if (!state.cloudDbUrl) { showToast('先にクラウドURLを設定してください'); return; }
+        state.updatedAt = Date.now();
+        const ok = await pushRegistryToCloud(false);
+        showToast(ok ? '☁ 現在の割当・名簿をクラウドへ送信しました' : 'クラウドへの送信に失敗しました');
       });
 
       document.getElementById('copy-json-btn').addEventListener('click', () => {
-        copyText(JSON.stringify({ sailors: state.sailors, loggers: state.loggers }, null, 2), 'JSONをコピーしました');
+        copyText(JSON.stringify({ updatedAt: state.updatedAt, sailors: state.sailors, loggers: state.loggers }, null, 2), 'JSONをコピーしました');
       });
 
       document.getElementById('toggle-import-btn').addEventListener('click', () => {
@@ -629,12 +982,14 @@
       document.getElementById('apply-import-btn').addEventListener('click', () => {
         try {
           const parsed = JSON.parse(document.getElementById('import-textarea').value.trim());
-          if (!Array.isArray(parsed.sailors) || !Array.isArray(parsed.loggers)) throw new Error();
-          state.sailors = parsed.sailors;
-          state.loggers = parsed.loggers;
-          saveRegistry(); render();
+          const sailors = toArraySafe(parsed.sailors);
+          const loggers = toArraySafe(parsed.loggers);
+          if (!loggers.length) throw new Error();
+          state.sailors = sailors;
+          state.loggers = loggers;
+          saveRegistry(100); render();
           document.getElementById('import-box').classList.add('hidden');
-          showToast('JSONを読み込みました');
+          showToast('JSONを読み込み、クラウドへ同期しました');
         } catch (e) {
           showToast('JSON形式が正しくありません');
         }
@@ -652,11 +1007,15 @@
         btn.textContent = '↺ 初期データに戻す';
         state.sailors = JSON.parse(JSON.stringify(DEFAULT_SAILORS));
         state.loggers = createDefaultLoggers(state.sailors);
-        saveRegistry(); render(); showToast('初期データに戻しました');
+        saveRegistry(100); render(); showToast('初期データに戻し、クラウドへ同期しました');
       });
 
       document.querySelectorAll('[data-nav-link]').forEach(a => {
         a.addEventListener('click', (e) => {
+          if (state.dirtyCloud) {
+            if (pushDebounceTimer) { clearTimeout(pushDebounceTimer); pushDebounceTimer = null; }
+            pushRegistryToCloud(true);
+          }
           if (isSandboxedPreviewEnvironment()) {
             e.preventDefault();
             showToast(`GitHub Pages上では「${a.dataset.navTitle}」へ遷移します`);
@@ -664,14 +1023,55 @@
         });
       });
 
+      // 入力完了(blur)時に保留されていたリモート更新があれば反映
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          if (pendingRemotePayload && !isEditingInputNow()) {
+            const p = pendingRemotePayload;
+            pendingRemotePayload = null;
+            if (Number(p.updatedAt || 0) > state.updatedAt) applyRemoteRegistryPayload(p, true);
+          }
+        }, 120);
+      });
+
+      // 同一ブラウザ別タブからの変更反映
+      window.addEventListener('storage', (e) => {
+        if (e.key === REGISTRY_STORAGE_KEY && !isEditingInputNow()) {
+          loadRegistryFromLocal();
+          render();
+        }
+      });
+
+      // 画面遷移・非表示時に未送信デバウンス分を keepalive 即時フラッシュ
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && state.dirtyCloud) {
+          if (pushDebounceTimer) { clearTimeout(pushDebounceTimer); pushDebounceTimer = null; }
+          pushRegistryToCloud(true);
+        } else if (document.visibilityState === 'visible' && state.cloudDbUrl) {
+          pullRegistryFromCloud(false);
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (state.dirtyCloud) {
+          if (pushDebounceTimer) { clearTimeout(pushDebounceTimer); pushDebounceTimer = null; }
+          pushRegistryToCloud(true);
+        }
+      });
+
       const params = new URLSearchParams(window.location.search);
       if (params.get('view') === 'roster') setView('roster');
     }
 
-    window.onload = function () {
-      loadRegistry();
+    window.onload = async function () {
+      loadCloudConfig();
+      loadRegistryFromLocal();
       bindEvents();
       render();
+      updateCloudBadgeUI();
+      if (state.cloudDbUrl) {
+        await pullRegistryFromCloud(false);
+        connectRegistryStream();
+      }
     };
   </script>
 </body>
