@@ -468,7 +468,7 @@
         <a href="uminotami-1213.html" data-nav-link="uminotami-1213.html" data-nav-title="コーチホームメニュー" class="nav-home-link">← ホーム</a>
         <div>
           <div class="brand-title">海面パネル（LIVE計測）</div>
-          <div class="brand-sub">0.5秒×2点($POS2)・60fps補間・海上短時間マーク設置対応</div>
+          <div class="brand-sub">0.5秒×2点($POS2)・60fps補間・1日計＆モード別自動保存対応</div>
         </div>
       </div>
 
@@ -710,7 +710,7 @@
               <div class="cfg-title">☁ クラウド中継 ＆ 自動ログ保存</div>
               <span id="cloud-status-badge" class="cfg-badge">未設定</span>
             </div>
-            <div class="cfg-desc">Firebase Realtime Database URL を設定すると、リアルタイムSSE受信（60fps補間）・全RIBマーク同期・20秒おきの自動クラウドログ保存が稼働します。</div>
+            <div class="cfg-desc">Firebase URL を設定すると、①1日トータル記録（YYYY/MM/DD HH:MM - HH:MM）と ②モード別記録（走り/スタート/レース）の2形式で20秒おきに自動保存されます。</div>
             <input id="cloud-db-url-input" type="url" placeholder="https://uminotami-a63ac-default-rtdb.asia-southeast1.firebasedatabase.app" style="width:100%; padding:8px 9px; border-radius:8px; border:1px solid var(--border-light); background:var(--bg-input); color:var(--text-main); font-size:12px; font-family:monospace;" spellcheck="false" />
             <div style="display:flex; gap:6px;">
               <button id="cloud-save-btn" class="gps-place-btn avg" type="button" style="flex:1;">☁ 保存＆接続</button>
@@ -718,9 +718,9 @@
             </div>
             <label class="chk-label" style="padding-top:4px; border-top:1px dashed var(--border);">
               <input id="opt-cloud-autosave" class="boat-chk" type="checkbox" checked />
-              <span>航跡を自動でクラウド保存（20秒差分追記）</span>
+              <span>航跡を自動保存（①1日計 ＋ ②モード別）</span>
             </label>
-            <div id="cloud-autosave-status" style="font-size:10px; color:var(--text-sub); font-variant-numeric:tabular-nums;">自動保存: ロガー受信開始で自動スタート</div>
+            <div id="cloud-autosave-status" style="font-size:10px; color:var(--text-sub); line-height:1.45; font-variant-numeric:tabular-nums; white-space:pre-line;">自動保存: ロガー受信開始で自動スタート</div>
           </div>
 
           <div class="cfg-card">
@@ -921,7 +921,7 @@
       marks: JSON.parse(JSON.stringify(DEFAULT_MARKS)),
       cloudDbUrl: DEFAULT_CLOUD_DB_URL, cloudConnected: false, sseConnected: false, parentConnected: false,
       connectedSelfId: '', didAutoAssignSelf: false,
-      parentFixes: {}, // { 'PARENT-A': { fix, lat, lon, sog, cog, sats, hdop, hAccM, pvt, dgnss, jumpGuard, rxMs } }
+      parentFixes: {},
       measuringMarkId: null, measureStartMs: 0, measureDurationMs: 3000, measureSamples: [],
       measureTimer: null, measureFastPollTimer: null,
       registryMap: {}, liveBoats: [], liveTrails: {}, boatTackStats: {}, tackEvents: [],
@@ -944,7 +944,7 @@
     const MAX_TILE_CACHE = 180;
 
     /* ============================================================
-       ユーティリティ・ロガーID正規化・座標変換・外れ値カット
+       ユーティリティ・日時/モード表記フォーマット・座標変換
        ============================================================ */
     function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
     function normDeg(d) { return ((d % 360) + 360) % 360; }
@@ -954,6 +954,47 @@
     }
     function bearingToLocal(x1, y1, x2, y2) {
       return normDeg(Math.atan2(x2 - x1, y2 - y1) * 180 / Math.PI);
+    }
+
+    function appModeLabelJp(mode) {
+      if (mode === 'race') return 'レース';
+      if (mode === 'start') return 'スタート';
+      return '走り';
+    }
+
+    function formatYmdSlash(epochMs) {
+      const d = new Date(epochMs);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+    }
+
+    function formatYmdCompact(epochMs) {
+      const d = new Date(epochMs);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    }
+
+    function formatHmsCompact(epochMs) {
+      const d = new Date(epochMs);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    }
+
+    function formatHmColon(epochMs) {
+      const d = new Date(epochMs);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // ① 1日トータル記録のタイトル形式: "YYYY/MM/DD HH:MM - HH:MM"
+    function formatDailyTotalTitle(startEpochMs, endEpochMs) {
+      const endSafe = Math.max(startEpochMs, endEpochMs || startEpochMs);
+      return `${formatYmdSlash(startEpochMs)} ${formatHmColon(startEpochMs)} - ${formatHmColon(endSafe)}`;
+    }
+
+    // ② モード別記録のタイトル形式: "YYYY/MM/DD HH:MM (走り|スタート|レース)"
+    function formatModeSegmentTitle(startEpochMs, mode) {
+      return `${formatYmdSlash(startEpochMs)} ${formatHmColon(startEpochMs)} (${appModeLabelJp(mode)})`;
     }
 
     function normalizeLoggerKey(raw) {
@@ -983,7 +1024,6 @@
       return Math.hypot(dx, dy);
     }
 
-    // 水平精度(hAcc / HDOP)重み付き＋外れ値カット平均
     function computeTrimmedLatLon(samples, maxDistM = 3.2) {
       if (!samples || samples.length === 0) return null;
       if (samples.length === 1) {
@@ -1464,87 +1504,272 @@
     }
 
     /* ============================================================
-       ★ 2. 20秒差分チャンク 自動クラウドログ保存エンジン (history.html連携)
+       ★ 2. デュアル自動クラウドログ保存エンジン (history.html連携)
+       ① 1日トータル記録 : day_YYYYMMDD -> "YYYY/MM/DD HH:MM - HH:MM" (再読込しても当日分へ連続追記)
+       ② モード別記録   : mode_YYYYMMDD_HHMMSS_mode_xxxx -> "YYYY/MM/DD HH:MM (走り|スタート|レース)"
        ============================================================ */
     class CloudAutoRecorder {
       constructor() {
-        this.clientId       = 'c_' + Math.random().toString(36).slice(2, 9);
-        this.sessionId      = null;
-        this.startedAt      = 0;
-        this.chunkSeq       = 0;
-        this.totalPoints    = 0;
-        this.pendingByBoat  = {};
-        this.boatsSummary   = {};
-        this.pendingCount   = 0;
-        this.flushing       = false;
-        this.isLeader       = true;
-        this.lastFlushMs    = 0;
-        this.flushInterval  = 20000;
-        this.timerId        = null;
+        this.clientId         = 'c_' + Math.random().toString(36).slice(2, 9);
+        this.daily            = null;  // 当日の1日トータル記録ターゲット
+        this.modeSeg          = null;  // 現在のモード別記録ターゲット
+        this.closingModeSegs  = [];    // モード切替時に確定待ちの旧モードセグメントキュー
+        this.dailyRemoteSeeds = {};    // ymdCompact -> Firebase上の既存1日計インデックス情報
+        this.lastObservedMode = state.appMode;
+        this.flushing         = false;
+        this.isLeader         = true;
+        this.lastFlushMs      = 0;
+        this.flushInterval    = 20000;
+        this.chunkCounter     = 0;
+        this.timerId          = null;
+        this.modeWatchTimerId = null;
+      }
+
+      // Part 2 との完全互換プロパティ（未送信ポイント総数）
+      get pendingCount() {
+        let total = 0;
+        if (this.daily) total += this.daily.pendingCount;
+        if (this.modeSeg) total += this.modeSeg.pendingCount;
+        this.closingModeSegs.forEach(seg => { total += seg.pendingCount; });
+        return total;
+      }
+
+      get boatsSummary() {
+        return this.daily ? this.daily.boatsSummary : (this.modeSeg ? this.modeSeg.boatsSummary : {});
       }
 
       startPeriodicTimer() {
+        this.lastObservedMode = state.appMode;
+        this.preloadTodayDailySeed();
+
         if (this.timerId) clearInterval(this.timerId);
-        this.timerId = setInterval(() => this.flushChunk(false), 5000);
+        this.timerId = setInterval(() => this.flushChunk(false, false), 5000);
+
+        // モード切替（走り ⇄ スタート ⇄ レース）を自動監視して旧モードを即時確定フラッシュ
+        if (this.modeWatchTimerId) clearInterval(this.modeWatchTimerId);
+        this.modeWatchTimerId = setInterval(() => {
+          if (state.appMode !== this.lastObservedMode) {
+            const prev = this.lastObservedMode;
+            this.lastObservedMode = state.appMode;
+            this.onModeChanged(prev, state.appMode);
+          }
+        }, 250);
       }
 
-      ensureSessionStarted() {
-        if (this.sessionId) return;
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-        const hms = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-        this.startedAt   = now.getTime();
-        this.sessionId   = `sess_${ymd}_${hms}_${this.clientId.slice(-4)}`;
-        this.chunkSeq    = 0;
-        this.totalPoints = 0;
-        this.title       = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())} (自動記録)`;
+      async preloadTodayDailySeed() {
+        if (!state.cloudDbUrl) return;
+        const baseUrl = cleanDbUrl(state.cloudDbUrl);
+        if (!baseUrl.startsWith('https://')) return;
+        const ymd = formatYmdCompact(Date.now());
+        const dailyId = `day_${ymd}`;
+        try {
+          const res = await fetch(`${baseUrl}/sessionIndex/${dailyId}.json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object' && Number(data.startedAt) > 0) {
+              this.dailyRemoteSeeds[ymd] = data;
+              if (this.daily && this.daily.ymd === ymd) {
+                this.mergeRemoteSeedIntoDaily(this.daily, data);
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      mergeRemoteSeedIntoDaily(dailyObj, remote) {
+        if (!dailyObj || !remote || typeof remote !== 'object') return;
+        const rStart = Number(remote.startedAt || 0);
+        const rEnd   = Number(remote.endedAt || remote.updatedAt || 0);
+        const rPts   = Number(remote.pointCount || 0);
+        if (rStart > 0 && rStart < dailyObj.startedAt) dailyObj.startedAt = rStart;
+        if (rEnd > dailyObj.endedAt) dailyObj.endedAt = rEnd;
+        if (!dailyObj.syncedRemote) {
+          dailyObj.totalPoints += rPts;
+        } else {
+          dailyObj.totalPoints = Math.max(dailyObj.totalPoints, rPts);
+        }
+        if (remote.boatsSummary && typeof remote.boatsSummary === 'object') {
+          dailyObj.boatsSummary = { ...remote.boatsSummary, ...dailyObj.boatsSummary };
+        }
+        dailyObj.title = formatDailyTotalTitle(dailyObj.startedAt, dailyObj.endedAt);
+        dailyObj.syncedRemote = true;
+      }
+
+      ensureDailyTarget(ptEpochMs) {
+        const ymd = formatYmdCompact(ptEpochMs);
+        // 日付が変わった場合は前日分をクローズキューへ移して新しい日のトータル記録を開始
+        if (this.daily && this.daily.ymd !== ymd) {
+          if (this.daily.pendingCount > 0) {
+            this.closingModeSegs.push(this.daily);
+          }
+          this.daily = null;
+        }
+        if (!this.daily) {
+          this.daily = {
+            kind: 'daily_total',
+            ymd,
+            sessionId: `day_${ymd}`,
+            mode: 'run',
+            startedAt: ptEpochMs,
+            endedAt: ptEpochMs,
+            title: formatDailyTotalTitle(ptEpochMs, ptEpochMs),
+            totalPoints: 0,
+            pendingRawByBoat: {},
+            boatsSummary: {},
+            pendingCount: 0,
+            syncedRemote: false
+          };
+          if (this.dailyRemoteSeeds[ymd]) {
+            this.mergeRemoteSeedIntoDaily(this.daily, this.dailyRemoteSeeds[ymd]);
+          }
+        } else {
+          if (ptEpochMs < this.daily.startedAt && !this.daily.syncedRemote) this.daily.startedAt = ptEpochMs;
+          if (ptEpochMs > this.daily.endedAt) this.daily.endedAt = ptEpochMs;
+          this.daily.title = formatDailyTotalTitle(this.daily.startedAt, this.daily.endedAt);
+        }
+        return this.daily;
+      }
+
+      ensureModeTarget(ptEpochMs, mode) {
+        const curMode = ['run', 'start', 'race'].includes(mode) ? mode : 'run';
+        if (this.modeSeg && this.modeSeg.mode !== curMode) {
+          this.retireCurrentModeSegment();
+        }
+        if (!this.modeSeg) {
+          const ymd = formatYmdCompact(ptEpochMs);
+          const hms = formatHmsCompact(ptEpochMs);
+          this.modeSeg = {
+            kind: 'mode_segment',
+            ymd,
+            sessionId: `mode_${ymd}_${hms}_${curMode}_${this.clientId.slice(-4)}`,
+            mode: curMode,
+            startedAt: ptEpochMs,
+            endedAt: ptEpochMs,
+            title: formatModeSegmentTitle(ptEpochMs, curMode),
+            totalPoints: 0,
+            pendingRawByBoat: {},
+            boatsSummary: {},
+            pendingCount: 0,
+            syncedRemote: true
+          };
+        } else {
+          if (ptEpochMs > this.modeSeg.endedAt) this.modeSeg.endedAt = ptEpochMs;
+        }
+        return this.modeSeg;
+      }
+
+      retireCurrentModeSegment() {
+        if (!this.modeSeg) return;
+        const old = this.modeSeg;
+        this.modeSeg = null;
+        if (old.pendingCount > 0) {
+          this.closingModeSegs.push(old);
+        }
+      }
+
+      onModeChanged(prevMode, nextMode) {
+        if (prevMode === nextMode) return;
+        const hadPending = this.modeSeg && this.modeSeg.pendingCount > 0;
+        this.retireCurrentModeSegment();
         this.updateBadgeUI();
+        if (hadPending) {
+          // モード切替時点までの旧モード航跡を即座にクラウドへ確定送信
+          this.flushChunk(true, false);
+        }
+      }
+
+      updateRosterFromRegistryMap(map) {
+        const applyMap = (summaryObj) => {
+          if (!summaryObj) return;
+          Object.keys(summaryObj).forEach(bid => {
+            const reg = map[bid] || map[normalizeLoggerKey(bid)];
+            if (reg) {
+              summaryObj[bid] = { id: bid, sail: reg.sail, name: reg.name, color: reg.color };
+            }
+          });
+        };
+        if (this.daily) applyMap(this.daily.boatsSummary);
+        if (this.modeSeg) applyMap(this.modeSeg.boatsSummary);
+      }
+
+      appendPointToTarget(target, boatId, boatMeta, rawPoint) {
+        target.boatsSummary[boatId] = boatMeta;
+        if (!target.pendingRawByBoat[boatId]) target.pendingRawByBoat[boatId] = [];
+        target.pendingRawByBoat[boatId].push(rawPoint);
+        target.pendingCount++;
       }
 
       enqueuePoint(boatId, meta, pt) {
         if (!state.cloudAutoSave || !state.cloudDbUrl) return;
-        this.ensureSessionStarted();
-        this.boatsSummary[boatId] = {
+
+        if (state.appMode !== this.lastObservedMode) {
+          const prev = this.lastObservedMode;
+          this.lastObservedMode = state.appMode;
+          this.retireCurrentModeSegment();
+          if (this.closingModeSegs.length > 0) {
+            this.flushChunk(true, false);
+          }
+        }
+
+        const boatMeta = {
           id: boatId,
           sail: meta.sail || boatId,
           name: meta.name || boatId,
           color: meta.color || '#38bdf8'
         };
-        if (!this.pendingByBoat[boatId]) this.pendingByBoat[boatId] = [];
-        this.pendingByBoat[boatId].push([
-          Math.max(0, Math.round(pt.t - this.startedAt)),
-          Math.round(pt.x * 10) / 10,
-          Math.round(pt.y * 10) / 10,
-          Number(pt.lat.toFixed(7)),
-          Number(pt.lon.toFixed(7)),
-          Math.round(pt.sog * 100) / 100,
-          Math.round(pt.cog * 10) / 10,
-          pt.gap ? 1 : 0
-        ]);
-        this.pendingCount++;
+        const rawPoint = {
+          t: pt.t,
+          x: pt.x,
+          y: pt.y,
+          lat: pt.lat,
+          lon: pt.lon,
+          sog: pt.sog,
+          cog: pt.cog,
+          gap: Boolean(pt.gap)
+        };
+
+        // ① 1日トータル記録 と ② 現在モード別記録 の両方へ同時キューイング
+        const dailyTarget = this.ensureDailyTarget(pt.t);
+        const modeTarget  = this.ensureModeTarget(pt.t, state.appMode);
+        this.appendPointToTarget(dailyTarget, boatId, boatMeta, rawPoint);
+        this.appendPointToTarget(modeTarget, boatId, boatMeta, rawPoint);
         this.updateBadgeUI();
       }
 
       updateBadgeUI(statusNote = '') {
         const pill = document.getElementById('auto-rec-badge');
         const sub  = document.getElementById('cloud-autosave-status');
-        const active = state.cloudAutoSave && !!state.cloudDbUrl && !!this.sessionId;
+        const hasAnySession = Boolean(this.daily || this.modeSeg);
+        const active = state.cloudAutoSave && Boolean(state.cloudDbUrl) && hasAnySession;
+
         if (pill) {
           pill.classList.toggle('recording', active);
           if (!state.cloudDbUrl || !state.cloudAutoSave) {
             pill.textContent = '☁ 自動保存OFF';
-          } else if (!this.sessionId) {
-            pill.textContent = '☁ 自動保存待機';
+          } else if (!hasAnySession) {
+            pill.textContent = `☁ 自動保存待機 (${appModeLabelJp(state.appMode)})`;
           } else {
-            pill.textContent = `☁ 自動記録中 (${this.totalPoints + this.pendingCount}点)`;
+            const dPts = this.daily ? (this.daily.totalPoints + this.daily.pendingCount) : 0;
+            pill.textContent = `☁ 記録中 [${appModeLabelJp(state.appMode)}] 日計${dPts}点`;
           }
         }
+
         if (sub) {
-          if (!state.cloudDbUrl) sub.textContent = '自動保存: クラウドURL未設定';
-          else if (!state.cloudAutoSave) sub.textContent = '自動保存: OFF（手動「ログ保存」のみ有効）';
-          else if (!this.sessionId) sub.textContent = '自動保存: ロガー受信開始で自動スタート';
-          else sub.textContent = `自動保存中: ${this.title} ／ 累計 ${this.totalPoints}点送信済${statusNote ? ' (' + statusNote + ')' : ''}`;
+          if (!state.cloudDbUrl) {
+            sub.textContent = '自動保存: クラウドURL未設定';
+          } else if (!state.cloudAutoSave) {
+            sub.textContent = '自動保存: OFF（手動「ログ保存」のみ有効）';
+          } else if (!hasAnySession) {
+            sub.textContent = `自動保存待機中（現在モード: ${appModeLabelJp(state.appMode)}）\nロガー受信開始で ①1日計 と ②モード別 を同時記録します`;
+          } else {
+            const dLine = this.daily
+              ? `①1日計: ${this.daily.title} (${this.daily.totalPoints}点送信済)`
+              : '①1日計: 待機中';
+            const mLine = this.modeSeg
+              ? `②モード: ${this.modeSeg.title} (${this.modeSeg.totalPoints}点送信済)`
+              : `②モード: 切替待機中 (${appModeLabelJp(state.appMode)})`;
+            sub.textContent = `${dLine}\n${mLine}${statusNote ? ' [' + statusNote + ']' : ''}`;
+          }
         }
       }
 
@@ -1562,7 +1787,12 @@
           await fetch(`${baseUrl}/coachMeta/recorder.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ clientId: this.clientId, sessionId: this.sessionId, ts: Date.now() })
+            body: JSON.stringify({
+              clientId: this.clientId,
+              dailyId: this.daily ? this.daily.sessionId : '',
+              modeId: this.modeSeg ? this.modeSeg.sessionId : '',
+              ts: Date.now()
+            })
           });
           this.isLeader = true;
           return true;
@@ -1571,61 +1801,90 @@
         }
       }
 
-      async flushChunk(forceImmediate = false, useKeepalive = false) {
-        if (!state.cloudAutoSave || !state.cloudDbUrl || !this.sessionId || this.pendingCount === 0) return false;
-        const now = Date.now();
-        if (!forceImmediate && (now - this.lastFlushMs < this.flushInterval)) return false;
-        if (this.flushing && !useKeepalive) return false;
-
-        const baseUrl = cleanDbUrl(state.cloudDbUrl);
-        if (!useKeepalive) {
-          this.flushing = true;
-          const leader = await this.checkRecorderLeadership(baseUrl);
-          if (!leader && !forceImmediate) {
-            this.pendingByBoat = {};
-            this.pendingCount = 0;
-            this.flushing = false;
-            this.updateBadgeUI('他端末が代表記録中');
-            return false;
+      async syncDailyTargetBeforeFirstUpload(baseUrl, dailyTarget) {
+        if (!dailyTarget || dailyTarget.syncedRemote) return;
+        try {
+          const res = await fetch(`${baseUrl}/sessionIndex/${dailyTarget.sessionId}.json`);
+          if (res.ok) {
+            const remote = await res.json();
+            if (remote && typeof remote === 'object' && Number(remote.startedAt) > 0) {
+              this.dailyRemoteSeeds[dailyTarget.ymd] = remote;
+              this.mergeRemoteSeedIntoDaily(dailyTarget, remote);
+              return;
+            }
           }
+          dailyTarget.syncedRemote = true;
+        } catch (e) {}
+      }
+
+      async uploadTargetBatch(baseUrl, target, now, useKeepalive) {
+        if (!target || target.pendingCount === 0) return true;
+
+        if (target.kind === 'daily_total' && !target.syncedRemote && !useKeepalive) {
+          await this.syncDailyTargetBeforeFirstUpload(baseUrl, target);
         }
 
-        const chunkPayload = this.pendingByBoat;
-        const chunkPtsCount = this.pendingCount;
-        const seqNum = ++this.chunkSeq;
-        const chunkKey = `c_${String(seqNum).padStart(5, '0')}`;
+        const rawSnap = target.pendingRawByBoat;
+        const ptsCount = target.pendingCount;
+        target.pendingRawByBoat = {};
+        target.pendingCount = 0;
 
-        this.pendingByBoat = {};
-        this.pendingCount  = 0;
-        this.lastFlushMs   = now;
+        // ページ再読み込み後もチャンクキーが絶対に衝突しないタイムスタンプ＋連番キー
+        const cSeq = now * 100 + (++this.chunkCounter % 100);
+        const chunkKey = `c_${String(now).padStart(13, '0')}_${String(this.chunkCounter % 1000).padStart(3, '0')}_${this.clientId.slice(-4)}`;
 
-        const durationSec = Math.max(1, Math.round((now - this.startedAt) / 1000));
-        const newTotalPts = this.totalPoints + chunkPtsCount;
+        const chunkPayload = {};
+        Object.keys(rawSnap).forEach(bid => {
+          chunkPayload[bid] = rawSnap[bid].map(p => [
+            Math.max(0, Math.round(p.t - target.startedAt)),
+            Math.round(p.x * 10) / 10,
+            Math.round(p.y * 10) / 10,
+            Number(p.lat.toFixed(7)),
+            Number(p.lon.toFixed(7)),
+            Math.round(p.sog * 100) / 100,
+            Math.round(p.cog * 10) / 10,
+            p.gap ? 1 : 0
+          ]);
+        });
+
+        const isDaily = (target.kind === 'daily_total');
+        target.title = isDaily
+          ? formatDailyTotalTitle(target.startedAt, target.endedAt)
+          : formatModeSegmentTitle(target.startedAt, target.mode);
+
+        const durationSec = Math.max(1, Math.round((Math.max(target.startedAt, target.endedAt) - target.startedAt) / 1000));
+        const newTotalPts = target.totalPoints + ptsCount;
 
         const indexData = {
-          id: this.sessionId,
-          title: this.title,
-          source: 'cloud_auto',
-          startedAt: this.startedAt,
+          id: target.sessionId,
+          title: target.title,
+          recordType: isDaily ? 'daily_total' : 'mode_segment',
+          source: isDaily ? 'cloud_daily' : 'cloud_mode',
+          dateKey: formatYmdSlash(target.startedAt),
+          startedAt: target.startedAt,
+          endedAt: target.endedAt,
           savedAt: now,
           updatedAt: now,
           durationSec,
-          appMode: state.appMode,
+          appMode: isDaily ? 'run' : target.mode,
           baseWindDir: Math.round(state.baseWindDir),
           baseTackAngle: state.baseTackAngle,
           originLat: ORIGIN_LAT,
           originLon: ORIGIN_LON,
-          boatCount: Object.keys(this.boatsSummary).length,
+          boatCount: Object.keys(target.boatsSummary).length,
           pointCount: newTotalPts,
-          boatsSummary: this.boatsSummary
+          boatsSummary: target.boatsSummary
         };
 
         const metaData = {
-          id: this.sessionId,
-          title: this.title,
-          startedAt: this.startedAt,
+          id: target.sessionId,
+          title: target.title,
+          recordType: isDaily ? 'daily_total' : 'mode_segment',
+          dateKey: formatYmdSlash(target.startedAt),
+          startedAt: target.startedAt,
+          endedAt: target.endedAt,
           updatedAt: now,
-          appMode: state.appMode,
+          appMode: isDaily ? 'run' : target.mode,
           baseWindDir: state.baseWindDir,
           estimatedWindDir: state.estimatedWindDir,
           baseTackAngle: state.baseTackAngle,
@@ -1633,7 +1892,7 @@
           originLat: ORIGIN_LAT,
           originLon: ORIGIN_LON,
           marks: state.marks,
-          boats: this.boatsSummary,
+          boats: target.boatsSummary,
           tackEvents: state.tackEvents.slice(-120)
         };
 
@@ -1646,24 +1905,77 @@
 
         try {
           await Promise.all([
-            fetch(`${baseUrl}/sessionData/${this.sessionId}/chunks/${chunkKey}.json`, fetchOpts({ seq: seqNum, ts: now, pts: chunkPayload })),
-            fetch(`${baseUrl}/sessionData/${this.sessionId}/meta.json`, fetchOpts(metaData)),
-            fetch(`${baseUrl}/sessionIndex/${this.sessionId}.json`, fetchOpts(indexData))
+            fetch(`${baseUrl}/sessionData/${target.sessionId}/chunks/${chunkKey}.json`,
+                  fetchOpts({ seq: cSeq, ts: now, baseTs: target.startedAt, mode: target.mode, pts: chunkPayload })),
+            fetch(`${baseUrl}/sessionData/${target.sessionId}/meta.json`, fetchOpts(metaData)),
+            fetch(`${baseUrl}/sessionIndex/${target.sessionId}.json`, fetchOpts(indexData))
           ]);
-          this.totalPoints = newTotalPts;
-          this.flushing = false;
-          this.updateBadgeUI();
+          target.totalPoints = newTotalPts;
           return true;
         } catch (e) {
-          Object.keys(chunkPayload).forEach(bid => {
-            this.pendingByBoat[bid] = (chunkPayload[bid] || []).concat(this.pendingByBoat[bid] || []);
+          // 通信失敗時は未送信バッファの先頭へ戻して次回再送
+          Object.keys(rawSnap).forEach(bid => {
+            target.pendingRawByBoat[bid] = (rawSnap[bid] || []).concat(target.pendingRawByBoat[bid] || []);
           });
-          this.pendingCount += chunkPtsCount;
-          this.chunkSeq--;
-          this.flushing = false;
-          this.updateBadgeUI('再送待機中');
+          target.pendingCount += ptsCount;
           return false;
         }
+      }
+
+      async flushChunk(forceImmediate = false, useKeepalive = false) {
+        if (!state.cloudAutoSave || !state.cloudDbUrl || this.pendingCount === 0) return false;
+        const now = Date.now();
+        const hasClosing = this.closingModeSegs.length > 0;
+        if (!forceImmediate && !hasClosing && (now - this.lastFlushMs < this.flushInterval)) return false;
+        if (this.flushing && !useKeepalive) return false;
+
+        const baseUrl = cleanDbUrl(state.cloudDbUrl);
+        if (!useKeepalive) {
+          this.flushing = true;
+          const leader = await this.checkRecorderLeadership(baseUrl);
+          if (!leader && !forceImmediate) {
+            if (this.daily) { this.daily.pendingRawByBoat = {}; this.daily.pendingCount = 0; }
+            if (this.modeSeg) { this.modeSeg.pendingRawByBoat = {}; this.modeSeg.pendingCount = 0; }
+            this.closingModeSegs = [];
+            this.flushing = false;
+            this.updateBadgeUI('他端末が代表記録中');
+            return false;
+          }
+        }
+
+        this.lastFlushMs = now;
+        let allOk = true;
+
+        // 1) モード切替で確定待ちになっている旧モード記録を先にフラッシュ
+        if (this.closingModeSegs.length > 0) {
+          const closingQueue = this.closingModeSegs.splice(0, this.closingModeSegs.length);
+          for (const seg of closingQueue) {
+            const ok = await this.uploadTargetBatch(baseUrl, seg, now, useKeepalive);
+            if (!ok) {
+              allOk = false;
+              this.closingModeSegs.push(seg);
+            }
+          }
+        }
+
+        // 2) 現在進行中の ①1日トータル記録 と ②モード別記録 を並列フラッシュ
+        if (forceImmediate || (this.daily && this.daily.pendingCount > 0) || (this.modeSeg && this.modeSeg.pendingCount > 0)) {
+          const tasks = [];
+          if (this.daily && this.daily.pendingCount > 0) {
+            tasks.push(this.uploadTargetBatch(baseUrl, this.daily, now, useKeepalive));
+          }
+          if (this.modeSeg && this.modeSeg.pendingCount > 0) {
+            tasks.push(this.uploadTargetBatch(baseUrl, this.modeSeg, now, useKeepalive));
+          }
+          if (tasks.length > 0) {
+            const results = await Promise.all(tasks);
+            if (results.some(r => !r)) allOk = false;
+          }
+        }
+
+        this.flushing = false;
+        this.updateBadgeUI(allOk ? '' : '再送待機中');
+        return allOk;
       }
     }
 
@@ -1733,18 +2045,8 @@
           : 'ロガー名簿未登録（L01〜L12で表示可能）';
       }
 
-      if (cloudRecorder && cloudRecorder.boatsSummary) {
-        Object.keys(cloudRecorder.boatsSummary).forEach(bid => {
-          const reg = map[bid] || map[normalizeLoggerKey(bid)];
-          if (reg) {
-            cloudRecorder.boatsSummary[bid] = {
-              id: bid,
-              sail: reg.sail,
-              name: reg.name,
-              color: reg.color
-            };
-          }
-        });
+      if (cloudRecorder) {
+        cloudRecorder.updateRosterFromRegistryMap(map);
       }
     }
 
@@ -2002,6 +2304,7 @@
       if (!liveEngine.rafId && typeof renderMap === 'function') renderMap();
       showToast(`GPS推定風軸 ${String(Math.round(state.baseWindDir)).padStart(3, '0')}° を基準風軸に反映しました`);
     }
+    // ==================== [前半ここまで：この下は既存の後半コードをそのまま残してください] ====================
     // ==================== [前半ここまで：このすぐ下に後半コードを貼り付けてください] ====================
     /* ============================================================
        確認モーダル ＆ 音声・ビープ カウントダウンエンジン
