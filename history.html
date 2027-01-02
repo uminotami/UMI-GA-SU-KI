@@ -163,7 +163,7 @@
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
-      max-width: 240px;
+      max-width: 264px;
     }
     #session-label {
       overflow: hidden;
@@ -175,8 +175,8 @@
       position: absolute;
       right: 0;
       top: calc(100% + 6px);
-      width: 304px;
-      max-height: 74dvh;
+      width: 324px;
+      max-height: 76dvh;
       overflow-y: auto;
       background: #0d2038;
       border: 1px solid var(--border-light);
@@ -216,11 +216,17 @@
       white-space: nowrap;
     }
     .session-group-label {
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 900;
-      color: var(--text-sub);
-      padding: 5px 6px 2px;
-      letter-spacing: 0.03em;
+      color: var(--accent);
+      padding: 6px 6px 2px;
+      letter-spacing: 0.02em;
+      border-top: 1px dashed rgba(43, 79, 126, 0.45);
+      margin-top: 2px;
+    }
+    .session-group-label:first-of-type {
+      border-top: none;
+      margin-top: 0;
     }
 
     .session-opt {
@@ -238,7 +244,7 @@
     }
     .session-opt:hover { background: rgba(56, 189, 248, 0.1); }
     .session-opt.active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); }
-    .session-opt-title { font-size: 11.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-opt-title { font-size: 11.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .session-opt-sub { font-size: 10px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
 
     .panel-toggle-btn {
@@ -802,6 +808,16 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    .session-auto-tag {
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.12);
+      color: var(--yellow);
+      font-size: 9px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
 
     /* データ保存（JSON/CSV）＆クラウド接続カード */
     .io-card {
@@ -1107,7 +1123,7 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .time-readout { min-width: 66px; font-size: 12px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+    .time-readout { min-width: 72px; font-size: 12px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
     .speed-group { display: inline-flex; gap: 3px; padding: 2px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border); }
     .spd-btn { padding: 4px 7px; border-radius: 6px; border: none; background: transparent; color: var(--text-sub); font-size: 10.5px; font-weight: 800; cursor: pointer; }
     .spd-btn.active { background: var(--accent); color: #051629; }
@@ -1183,7 +1199,7 @@
     @media (max-width: 1040px) { .header-metrics { display: none; } }
     @media (max-width: 768px) {
       .brand-sub { display: none; }
-      .session-btn { max-width: 172px; }
+      .session-btn { max-width: 184px; }
       .side-panel {
         position: absolute;
         right: 0; top: 0; bottom: 0;
@@ -1203,7 +1219,7 @@
         <a href="uminotami-1213.html" data-nav-link="uminotami-1213.html" data-nav-title="コーチホームメニュー" class="nav-home-link">← ホーム</a>
         <div>
           <div class="brand-title">過去データ・クラウド履歴＆デモ再生</div>
-          <div class="brand-sub">自動保存クラウド履歴・名簿同期・風軸推定＆登り/下り解析</div>
+          <div class="brand-sub">①1日トータル記録 ＆ ②モード別記録（走り/スタート/レース）対応</div>
         </div>
       </div>
 
@@ -1446,6 +1462,7 @@
         <button class="spd-btn" data-spd="2" type="button">2x</button>
         <button class="spd-btn" data-spd="5" type="button">5x</button>
         <button class="spd-btn" data-spd="10" type="button">10x</button>
+        <button class="spd-btn" data-spd="30" type="button">30x</button>
       </div>
       <div class="timeline-area">
         <canvas id="shift-canvas"></canvas>
@@ -1470,10 +1487,10 @@
   <script>
     /* ============================================================
        Dinghy Coach GPS - 過去データ・クラウド履歴＆デモ再生（history.html 完全版）
-       ・coach.html の20秒自動保存クラウド履歴 (/sessionIndex & /sessionData/{id}) を一覧取得・チャンク結合再生
+       ・① 1日トータル記録 (YYYY/MM/DD HH:MM - HH:MM) と ② モード別記録 (走り/スタート/レース) に完全対応
+       ・既存の「(自動記録)」ログも記録時のモード名へ自動変換＆同日分を1日トータルへ自動集約再生
        ・loggers.html のクラウド名簿 (/registry.json) をリアルタイム同期し「記録時名簿 ⇔ 最新名簿」切替対応
-       ・5秒以上の電波途絶区間 (gap) の破線描画 ＋ 長時間ログの高速LOD描画
-       ・JSON / CSV エクスポート ＆ JSON ファイル読込 ＆ クラウド/ローカル履歴削除対応
+       ・5秒以上の電波途絶区間 (gap) の破線描画 ＋ 長時間1日ログの動的ステップ＆LOD高速描画
        ============================================================ */
     const KT_TO_MS = 0.514444;
     const REGISTRY_STORAGE_KEY = 'dinghy_coach_logger_registry_v1';
@@ -1481,8 +1498,8 @@
     const SAVED_SESSIONS_KEY   = 'dinghy_coach_saved_sessions_v1';
     const DEFAULT_CLOUD_DB_URL = 'https://uminotami-a63ac-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-    const ORIGIN_LAT = 35.27400; // デフォルト基準緯度
-    const ORIGIN_LON = 139.55800; // デフォルト基準経度
+    const ORIGIN_LAT = 35.27400;
+    const ORIGIN_LON = 139.55800;
     const METERS_PER_LAT = 111320;
     const MARK_ORDER = ['Pin', 'RC', 'M1', 'M2', '4S', '4P', 'FP', 'FB'];
 
@@ -1539,7 +1556,9 @@
     const state = {
       cloudDbUrl: DEFAULT_CLOUD_DB_URL,
       cloudIndexStatus: 'idle',   // 'idle' | 'loading' | 'ok' | 'error'
-      cloudSessions: [],          // /sessionIndex から取得したクラウド自動保存ログ一覧
+      cloudDailySessions: [],     // ① 1日トータル記録リスト (YYYY/MM/DD HH:MM - HH:MM)
+      cloudModeSessions: [],      // ② モード別記録リスト (YYYY/MM/DD HH:MM (走り|スタート|レース))
+      cloudSessions: [],          // クラウド全件リスト (daily + mode)
       localUserSessions: [],      // localStorage 保存ログ一覧
       importedSessions: [],       // JSON読込で一時追加したログ一覧
       cloudDataCache: new Map(),  // sessionId -> 結合済みのセッションオブジェクト
@@ -1550,10 +1569,11 @@
 
       activeOriginLat: ORIGIN_LAT,
       activeOriginLon: ORIGIN_LON,
+      sessionBaseEpochMs: null,   // 実測ログの開始エポックミリ秒（実時刻 HH:MM:SS 表示用）
 
       sessionMode: 'demo',
       appMode: 'race',
-      colorMode: 'axis',          // 'axis' | 'leg' | 'sog' | 'boat'
+      colorMode: 'axis',
       baseWindDir: 0,
       simTrueWindBase: 0,
       baseTackAngle: 45,
@@ -1613,7 +1633,7 @@
     const MAX_TILE_CACHE = 180;
 
     /* ============================================================
-       ユーティリティ・ロガーID正規化・座標変換
+       ユーティリティ・日時/モード名フォーマット・座標変換
        ============================================================ */
     function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
     function normalizeDeg(d) { return ((d % 360) + 360) % 360; }
@@ -1622,6 +1642,77 @@
       return d < -180 ? d + 360 : d;
     }
     function bearingTo(x1, y1, x2, y2) { return normalizeDeg(Math.atan2(x2 - x1, y2 - y1) * 180 / Math.PI); }
+
+    function appModeLabelJp(mode) {
+      if (mode === 'race') return 'レース';
+      if (mode === 'start') return 'スタート';
+      return '走り';
+    }
+
+    function modeDotColor(mode) {
+      if (mode === 'race') return 'var(--green)';
+      if (mode === 'start') return 'var(--purple)';
+      return 'var(--accent)';
+    }
+
+    function formatYmdSlash(epochMs) {
+      const d = new Date(epochMs);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+    }
+
+    function formatYmdCompact(epochMs) {
+      const d = new Date(epochMs);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    }
+
+    function formatHmColon(epochMs) {
+      const d = new Date(epochMs);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatHmsColon(epochMs) {
+      const d = new Date(epochMs);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatDurationJp(durSec) {
+      const s = Math.max(0, Math.round(Number(durSec) || 0));
+      if (s >= 3600) {
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return `${h}時間${m}分`;
+      }
+      if (s >= 60) {
+        return `${Math.floor(s / 60)}分${s % 60}秒`;
+      }
+      return `${s}秒`;
+    }
+
+    // ① 1日トータル記録タイトル: "YYYY/MM/DD HH:MM - HH:MM"
+    function formatDailyTotalTitle(startMs, endMs) {
+      const safeEnd = Math.max(startMs, endMs || startMs);
+      return `${formatYmdSlash(startMs)} ${formatHmColon(startMs)} - ${formatHmColon(safeEnd)}`;
+    }
+
+    // ② モード別記録タイトル: 既存の "(自動記録)" も記録時のモード "(走り|スタート|レース)" へ自動変換
+    function normalizeModeSessionTitle(rawTitle, mode, startMs) {
+      const mLabel = appModeLabelJp(mode);
+      const t = String(rawTitle || '').trim();
+      if (t.includes('(自動記録)')) {
+        return t.replace(/\(自動記録\)/g, `(${mLabel})`);
+      }
+      if (!t && Number.isFinite(startMs) && startMs > 0) {
+        return `${formatYmdSlash(startMs)} ${formatHmColon(startMs)} (${mLabel})`;
+      }
+      if (t && !t.includes('(') && !t.includes(' - ') && Number.isFinite(startMs) && startMs > 0) {
+        return `${t} (${mLabel})`;
+      }
+      return t || `記録ログ (${mLabel})`;
+    }
 
     function normalizeLoggerKey(raw) {
       const s = String(raw || '').trim().toUpperCase();
@@ -1821,7 +1912,11 @@
       }
     }
 
+    // 実測ログ時は実時刻 (HH:MM:SS) を表示し、1日トータル記録のシークを直感化
     function formatTime(sec) {
+      if (state.isRealLogSession && Number.isFinite(state.sessionBaseEpochMs) && state.sessionBaseEpochMs > 1e12) {
+        return formatHmsColon(state.sessionBaseEpochMs + sec * 1000);
+      }
       const sign = sec < 0 ? '-' : '+';
       const abs = Math.abs(sec);
       return `T${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(Math.floor(abs % 60)).padStart(2, '0')}`;
@@ -1954,15 +2049,21 @@
       return { leg: 'reach', tack, badgeText: `▶横走 ${tack} ${Math.round(absUpAngle)}°`, shortMapText: `▶${tack}${Math.round(absUpAngle)}°`, angleFromWind: absUpAngle, downAngle, vmg, axisDev: 0 };
     }
 
+    // 動的サンプリング間隔 (0.5s / 1.0s / 2.0s) 対応のタック事前抽出
     function precomputeAllBoatTacks() {
       const allTacks = [];
       state.boats.forEach(boat => {
         const path = boat.path || [];
+        const stepSec = boat.stepSec || 0.5;
+        const winIdx = Math.max(4, Math.round(9.0 / stepSec));
+        const stride = Math.max(1, Math.round(1.0 / stepSec));
+        const minSamples = Math.max(2, Math.round(1.5 / stepSec));
+
         boat.tacks = [];
-        if (path.length < 20) return;
+        if (path.length < winIdx * 2 + 2) return;
 
         let lastPivotT = -9999;
-        for (let k = 8; k < path.length - 8; k += 2) {
+        for (let k = winIdx; k < path.length - winIdx; k += stride) {
           const pivotPt = path[k];
           const pivotT  = pivotPt.t;
           if (pivotT - lastPivotT < 13.0) continue;
@@ -1972,7 +2073,7 @@
           let preSogSum = 0, preCnt = 0, postSogSum = 0, postCnt = 0, minTurnSog = Infinity, cumAbsTurn = 0;
           let touchesGap = false;
 
-          for (let j = Math.max(1, k - 18); j <= Math.min(path.length - 1, k + 18); j++) {
+          for (let j = Math.max(1, k - winIdx); j <= Math.min(path.length - 1, k + winIdx); j++) {
             const pt = path[j];
             if (pt.inGap) { touchesGap = true; break; }
             const dt = pt.t - pivotT;
@@ -1986,10 +2087,10 @@
             }
           }
 
-          if (touchesGap || cumAbsTurn > 155 || preCnt < 3 || postCnt < 3) continue;
+          if (touchesGap || cumAbsTurn > 155 || preCnt < minSamples || postCnt < minSamples) continue;
           const preMean  = circularMean(preAngles);
           const postMean = circularMean(postAngles);
-          if (!preMean || !postMean || preMean.r < 0.91 || postMean.r < 0.91) continue;
+          if (!preMean || !postMean || preMean.r < 0.90 || postMean.r < 0.90) continue;
 
           const turnDiff = angleDiff(postMean.deg, preMean.deg);
           const openDeg  = Math.abs(turnDiff);
@@ -2107,7 +2208,7 @@
     }
 
     /* ============================================================
-       ★ 共通設定・Firebase /registry.json 名簿同期 ＆ クラウド自動保存履歴取得
+       ★ 共通設定・Firebase /registry.json 名簿同期 ＆ 2形式クラウド履歴取得
        ============================================================ */
     function loadSharedConfig() {
       try {
@@ -2196,7 +2297,6 @@
       }
     }
 
-    // loggers.html / Firebase /registry.json の読込・正規化 (L01 ⇔ LOG-01)
     function loadLocalRegistry() {
       try {
         const raw = localStorage.getItem(REGISTRY_STORAGE_KEY);
@@ -2306,16 +2406,35 @@
         b.textContent = '⏳ 履歴取得中...';
       } else if (state.cloudIndexStatus === 'ok') {
         b.classList.add('live-ok');
-        b.textContent = `☁ クラウド ${state.cloudSessions.length}件`;
+        b.textContent = `☁ 日計${state.cloudDailySessions.length} / モード${state.cloudModeSessions.length}`;
       } else {
         b.classList.remove('live-ok');
         b.textContent = '⚠ オフライン';
       }
     }
 
-    // Firebase /sessionIndex.json から自動保存セッション一覧を軽量取得
+    function buildRosterSnapshotFromSummary(summaryObj) {
+      const obj = summaryObj || {};
+      return Object.keys(obj).sort().map((bid, idx) => {
+        const bs = obj[bid] || {};
+        const normKey = normalizeLoggerKey(bs.id || bid);
+        return {
+          loggerId: normKey,
+          loggerShort: normKey,
+          slotIdx: idx,
+          sail: bs.sail || normKey,
+          skipper: bs.name || '',
+          color: bs.color || BOAT_PALETTE[idx % BOAT_PALETTE.length],
+          bowOffsetM: state.bowOffsetM
+        };
+      });
+    }
+
+    // ★ Firebase /sessionIndex.json を取得し、①1日トータル記録 と ②モード別記録 に分類・集約
     async function fetchCloudSessionIndex(showNotify = false) {
       if (!state.cloudDbUrl) {
+        state.cloudDailySessions = [];
+        state.cloudModeSessions = [];
         state.cloudSessions = [];
         state.cloudIndexStatus = 'idle';
         rebuildCombinedSessions();
@@ -2330,55 +2449,200 @@
         const res = await fetch(`${state.cloudDbUrl}/sessionIndex.json`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const list = [];
+
+        const explicitDailyByDate = new Map(); // dateSlash -> real day_YYYYMMDD entry
+        const modeList = [];                   // mode_... and legacy sess_...
+        const segmentsByDate = new Map();      // dateSlash -> { all: [], legacyOnly: [] }
+
         if (data && typeof data === 'object') {
           Object.keys(data).forEach(sid => {
             const item = data[sid];
             if (!item || typeof item !== 'object') return;
+
+            const sessionId = item.id || sid;
+            const recMode = ['run', 'start', 'race'].includes(item.appMode) ? item.appMode : 'run';
+            const durSec = Math.max(1, Number(item.durationSec || 0));
+            const startedAt = Number(item.startedAt || (item.savedAt ? item.savedAt - durSec * 1000 : 0));
+            const endedAt = Number(item.endedAt || (startedAt > 0 ? startedAt + durSec * 1000 : (item.updatedAt || item.savedAt || 0)));
+            const updatedAt = Number(item.updatedAt || item.savedAt || endedAt || startedAt);
+            const dateSlash = item.dateKey || (startedAt > 0 ? formatYmdSlash(startedAt) : '');
             const summaryObj = item.boatsSummary || {};
-            const rosterSnapshot = Object.keys(summaryObj).sort().map((bid, idx) => {
-              const bs = summaryObj[bid] || {};
-              const normKey = normalizeLoggerKey(bs.id || bid);
-              return {
-                loggerId: normKey,
-                loggerShort: normKey,
-                slotIdx: idx,
-                sail: bs.sail || normKey,
-                skipper: bs.name || '',
-                color: bs.color || BOAT_PALETTE[idx % BOAT_PALETTE.length],
-                bowOffsetM: state.bowOffsetM
-              };
-            });
-            const durSec = Number(item.durationSec || 0);
-            const durTxt = durSec >= 60 ? `${Math.floor(durSec / 60)}分${durSec % 60}秒` : `${durSec}秒`;
+            const rosterSnapshot = buildRosterSnapshotFromSummary(summaryObj);
             const bCnt = Number(item.boatCount || rosterSnapshot.length || 0);
             const pCnt = Number(item.pointCount || 0);
-            list.push({
-              id: item.id || sid,
-              label: item.title || sid,
-              sub: `☁ 自動保存 · ${bCnt}艇 · ${durTxt} (${pCnt}点)`,
-              dotColor: 'var(--accent)',
-              recordedMode: ['run', 'start', 'race'].includes(item.appMode) ? item.appMode : 'run',
-              baseWindDir: Number.isFinite(item.baseWindDir) ? item.baseWindDir : 0,
-              baseTackAngle: Number.isFinite(item.baseTackAngle) ? item.baseTackAngle : 45,
-              originLat: Number.isFinite(item.originLat) ? item.originLat : ORIGIN_LAT,
-              originLon: Number.isFinite(item.originLon) ? item.originLon : ORIGIN_LON,
-              startedAt: Number(item.startedAt || item.savedAt || 0),
-              updatedAt: Number(item.updatedAt || item.savedAt || 0),
-              rosterSnapshot,
+
+            const isDaily = (item.recordType === 'daily_total' || sessionId.startsWith('day_'));
+            const isLegacy = (!isDaily && item.recordType !== 'mode_segment' && !sessionId.startsWith('mode_'));
+
+            if (isDaily) {
+              const title = formatDailyTotalTitle(startedAt, endedAt);
+              const dEntry = {
+                id: sessionId,
+                label: title,
+                sub: `☁ 1日トータル · ${bCnt}艇 · ${formatDurationJp(durSec)} (${pCnt}点)`,
+                dotColor: 'var(--yellow)',
+                recordType: 'daily_total',
+                recordedMode: 'run',
+                dateKey: dateSlash,
+                baseWindDir: Number.isFinite(item.baseWindDir) ? item.baseWindDir : 0,
+                baseTackAngle: Number.isFinite(item.baseTackAngle) ? item.baseTackAngle : 45,
+                originLat: Number.isFinite(item.originLat) ? item.originLat : ORIGIN_LAT,
+                originLon: Number.isFinite(item.originLon) ? item.originLon : ORIGIN_LON,
+                startedAt,
+                endedAt,
+                updatedAt,
+                pointCount: pCnt,
+                boatsSummary: { ...summaryObj },
+                rosterSnapshot,
+                mergeSessionIds: [sessionId],
+                isCloud: true,
+                isDailyTotal: true,
+                isVirtualDaily: false,
+                isBuiltin: false,
+                hasRealTrails: true
+              };
+              if (dateSlash) explicitDailyByDate.set(dateSlash, dEntry);
+            } else {
+              // ② モード別記録: "(自動記録)" は記録時のモード "(走り|スタート|レース)" に自動置換
+              const modeTitle = normalizeModeSessionTitle(item.title, recMode, startedAt);
+              const mLabel = appModeLabelJp(recMode);
+              const mEntry = {
+                id: sessionId,
+                label: modeTitle,
+                sub: `☁ ${mLabel} · ${bCnt}艇 · ${formatDurationJp(durSec)} (${pCnt}点)`,
+                dotColor: modeDotColor(recMode),
+                recordType: 'mode_segment',
+                recordedMode: recMode,
+                dateKey: dateSlash,
+                baseWindDir: Number.isFinite(item.baseWindDir) ? item.baseWindDir : 0,
+                baseTackAngle: Number.isFinite(item.baseTackAngle) ? item.baseTackAngle : 45,
+                originLat: Number.isFinite(item.originLat) ? item.originLat : ORIGIN_LAT,
+                originLon: Number.isFinite(item.originLon) ? item.originLon : ORIGIN_LON,
+                startedAt,
+                endedAt,
+                updatedAt,
+                pointCount: pCnt,
+                boatsSummary: { ...summaryObj },
+                rosterSnapshot,
+                isLegacy,
+                isCloud: true,
+                isDailyTotal: false,
+                isBuiltin: false,
+                hasRealTrails: true
+              };
+              modeList.push(mEntry);
+
+              if (dateSlash) {
+                if (!segmentsByDate.has(dateSlash)) segmentsByDate.set(dateSlash, { all: [], legacyOnly: [] });
+                const bucket = segmentsByDate.get(dateSlash);
+                bucket.all.push(mEntry);
+                if (isLegacy) bucket.legacyOnly.push(mEntry);
+              }
+            }
+          });
+        }
+
+        // 日付ごとの ① 1日トータル記録リストを構築（既存の旧ログがある日も自動で1日トータルへ統合）
+        const allDates = new Set([...explicitDailyByDate.keys(), ...segmentsByDate.keys()]);
+        const dailyList = [];
+
+        allDates.forEach(dateSlash => {
+          const explicit = explicitDailyByDate.get(dateSlash);
+          const bucket = segmentsByDate.get(dateSlash);
+
+          if (explicit) {
+            // 同日にアップデート前の旧 sess_... ログもある場合は1日トータルにシームレス合算
+            if (bucket && bucket.legacyOnly.length > 0) {
+              const legSorted = bucket.legacyOnly.slice().sort((a, b) => a.startedAt - b.startedAt);
+              let minStart = explicit.startedAt;
+              let maxEnd = explicit.endedAt;
+              let sumPts = explicit.pointCount;
+              const mergedSummary = { ...explicit.boatsSummary };
+              const mergeIds = [explicit.id];
+
+              legSorted.forEach(lg => {
+                if (lg.startedAt > 0 && lg.startedAt < minStart) minStart = lg.startedAt;
+                if (lg.endedAt > maxEnd) maxEnd = lg.endedAt;
+                sumPts += lg.pointCount;
+                Object.assign(mergedSummary, lg.boatsSummary);
+                mergeIds.push(lg.id);
+              });
+
+              const spanSec = Math.max(1, Math.round((maxEnd - minStart) / 1000));
+              const mergedSnap = buildRosterSnapshotFromSummary(mergedSummary);
+              explicit.startedAt = minStart;
+              explicit.endedAt = maxEnd;
+              explicit.pointCount = sumPts;
+              explicit.rosterSnapshot = mergedSnap;
+              explicit.mergeSessionIds = mergeIds;
+              explicit.label = formatDailyTotalTitle(minStart, maxEnd);
+              explicit.sub = `☁ 1日トータル · ${mergedSnap.length}艇 · ${formatDurationJp(spanSec)} (${sumPts}点)`;
+            }
+            dailyList.push(explicit);
+          } else if (bucket && bucket.all.length > 0) {
+            // day_YYYYMMDD がまだ無い過去の日付は、同日の全セッションをまとめた仮想1日トータルを自動生成
+            const segs = bucket.all.slice().sort((a, b) => a.startedAt - b.startedAt);
+            const first = segs[0];
+            let minStart = first.startedAt;
+            let maxEnd = first.endedAt;
+            let maxUpd = first.updatedAt;
+            let sumPts = 0;
+            const mergedSummary = {};
+            const mergeIds = [];
+
+            segs.forEach(sg => {
+              if (sg.startedAt > 0 && sg.startedAt < minStart) minStart = sg.startedAt;
+              if (sg.endedAt > maxEnd) maxEnd = sg.endedAt;
+              if (sg.updatedAt > maxUpd) maxUpd = sg.updatedAt;
+              sumPts += sg.pointCount;
+              Object.assign(mergedSummary, sg.boatsSummary);
+              mergeIds.push(sg.id);
+            });
+
+            const ymdCompact = minStart > 0 ? formatYmdCompact(minStart) : dateSlash.replace(/\D/g, '');
+            const spanSec = Math.max(1, Math.round((maxEnd - minStart) / 1000));
+            const mergedSnap = buildRosterSnapshotFromSummary(mergedSummary);
+
+            dailyList.push({
+              id: `vday_${ymdCompact}`,
+              label: formatDailyTotalTitle(minStart, maxEnd),
+              sub: `☁ 1日トータル(${segs.length}件結合) · ${mergedSnap.length}艇 · ${formatDurationJp(spanSec)} (${sumPts}点)`,
+              dotColor: 'var(--yellow)',
+              recordType: 'daily_total',
+              recordedMode: 'run',
+              dateKey: dateSlash,
+              baseWindDir: first.baseWindDir,
+              baseTackAngle: first.baseTackAngle,
+              originLat: first.originLat,
+              originLon: first.originLon,
+              startedAt: minStart,
+              endedAt: maxEnd,
+              updatedAt: maxUpd,
+              pointCount: sumPts,
+              rosterSnapshot: mergedSnap,
+              mergeSessionIds: mergeIds,
               isCloud: true,
+              isDailyTotal: true,
+              isVirtualDaily: true,
               isBuiltin: false,
               hasRealTrails: true
             });
-          });
-        }
-        list.sort((a, b) => (b.updatedAt || b.startedAt) - (a.updatedAt || a.startedAt));
-        state.cloudSessions = list;
+          }
+        });
+
+        dailyList.sort((a, b) => (b.startedAt || b.updatedAt) - (a.startedAt || a.updatedAt));
+        modeList.sort((a, b) => (b.startedAt || b.updatedAt) - (a.startedAt || a.updatedAt));
+
+        state.cloudDailySessions = dailyList;
+        state.cloudModeSessions = modeList;
+        state.cloudSessions = [...dailyList, ...modeList];
         state.cloudIndexStatus = 'ok';
         rebuildCombinedSessions();
         renderSessionMenu();
         updateCloudHistoryBadgeUI();
-        if (showNotify) showToast(`☁ クラウド履歴を更新しました（${list.length}件）`);
+        if (showNotify) {
+          showToast(`☁ クラウド履歴を更新しました（1日計:${dailyList.length}件 / モード別:${modeList.length}件）`);
+        }
         return true;
       } catch (e) {
         state.cloudIndexStatus = 'error';
@@ -2388,65 +2652,139 @@
       }
     }
 
-    // 選択されたクラウドセッションの /sessionData/{id}.json (meta + 20秒chunks) を取得してtrailsへ結合
-    async function fetchCloudSessionFullData(sessionId, forceReload = false) {
+    // 単一 /sessionData/{id}.json の取得・チャンク展開ヘルパー（baseTs 対応）
+    async function fetchSingleCloudSessionRaw(sessionId) {
+      const res = await fetch(`${state.cloudDbUrl}/sessionData/${encodeURIComponent(sessionId)}.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return null;
+
+      const meta = data.meta || {};
+      const chunksObj = data.chunks || {};
+      const metaStart = Number(meta.startedAt || Date.now());
+
+      const chunkKeys = Object.keys(chunksObj).sort((a, b) => {
+        const sa = Number(chunksObj[a]?.seq || 0), sb = Number(chunksObj[b]?.seq || 0);
+        return sa !== sb ? (sa - sb) : a.localeCompare(b);
+      });
+
+      const trails = {};
+      chunkKeys.forEach(ck => {
+        const ch = chunksObj[ck];
+        if (!ch || !ch.pts || typeof ch.pts !== 'object') return;
+        const chunkBaseTs = Number(ch.baseTs) > 0 ? Number(ch.baseTs) : metaStart;
+        Object.keys(ch.pts).forEach(rawBid => {
+          const bid = normalizeLoggerKey(rawBid);
+          const arr = ch.pts[rawBid];
+          if (!Array.isArray(arr)) return;
+          if (!trails[bid]) trails[bid] = [];
+          arr.forEach(row => {
+            if (Array.isArray(row) && row.length >= 7) {
+              trails[bid].push({
+                t: chunkBaseTs + Number(row[0] || 0),
+                x: Number(row[1] || 0),
+                y: Number(row[2] || 0),
+                lat: Number(row[3] || 0),
+                lon: Number(row[4] || 0),
+                sog: Number(row[5] || 0),
+                cog: Number(row[6] || 0),
+                gap: Number(row[7] || 0) === 1
+              });
+            } else if (row && typeof row === 'object' && Number.isFinite(row.t)) {
+              trails[bid].push(row);
+            }
+          });
+        });
+      });
+
+      return { meta, trails };
+    }
+
+    // 選択されたクラウドセッション（単一モード別 または 複数結合の1日トータル）を取得・時系列結合
+    async function fetchCloudSessionFullData(sessObj, forceReload = false) {
+      const sessionId = typeof sessObj === 'string' ? sessObj : sessObj.id;
       if (!forceReload && state.cloudDataCache.has(sessionId)) {
         return state.cloudDataCache.get(sessionId);
       }
       if (!state.cloudDbUrl) return null;
-      showToast('☁ クラウドから航跡データを読み込み中...', 4000);
+
+      const targetIds = (typeof sessObj === 'object' && Array.isArray(sessObj.mergeSessionIds) && sessObj.mergeSessionIds.length > 0)
+        ? sessObj.mergeSessionIds
+        : [sessionId];
+
+      showToast(targetIds.length > 1
+        ? `☁ 1日トータル記録（${targetIds.length}セッション分）を結合読込中...`
+        : '☁ クラウドから航跡データを読み込み中...', 4000);
 
       try {
-        const res = await fetch(`${state.cloudDbUrl}/sessionData/${encodeURIComponent(sessionId)}.json`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!data || typeof data !== 'object') return null;
+        const rawResults = (await Promise.all(targetIds.map(id => fetchSingleCloudSessionRaw(id).catch(() => null)))).filter(Boolean);
+        if (rawResults.length === 0) return null;
 
-        const meta = data.meta || {};
-        const chunksObj = data.chunks || {};
-        const startedAt = Number(meta.startedAt || Date.now());
-        const originLat = Number.isFinite(meta.originLat) ? meta.originLat : ORIGIN_LAT;
-        const originLon = Number.isFinite(meta.originLon) ? meta.originLon : ORIGIN_LON;
+        const mergedTrails = {};
+        const mergedBoatsMeta = {};
+        let mergedMarks = null;
+        let minStart = Infinity, maxEnd = 0;
+        let firstMeta = rawResults[0].meta || {};
 
-        // チャンクを seq 昇順に並べて各艇の航跡配列へ復元
-        const chunkKeys = Object.keys(chunksObj).sort((a, b) => {
-          const sa = Number(chunksObj[a]?.seq || 0), sb = Number(chunksObj[b]?.seq || 0);
-          return sa !== sb ? (sa - sb) : a.localeCompare(b);
-        });
+        rawResults.forEach(({ meta, trails }) => {
+          if (meta && typeof meta === 'object') {
+            if (Number(meta.startedAt) > 0 && Number(meta.startedAt) < minStart) {
+              minStart = Number(meta.startedAt);
+              firstMeta = meta;
+            }
+            if (Number(meta.endedAt || meta.updatedAt) > maxEnd) {
+              maxEnd = Number(meta.endedAt || meta.updatedAt);
+            }
+            if (meta.boats && typeof meta.boats === 'object') {
+              Object.keys(meta.boats).forEach(k => {
+                mergedBoatsMeta[normalizeLoggerKey(k)] = meta.boats[k];
+              });
+            }
+            // 有効なマークが含まれている最新メタを採用
+            if (meta.marks && typeof meta.marks === 'object') {
+              const hasActive = MARK_ORDER.some(mk => meta.marks[mk]?.active);
+              if (hasActive || !mergedMarks) mergedMarks = meta.marks;
+            }
+          }
 
-        const trails = {};
-        chunkKeys.forEach(ck => {
-          const ch = chunksObj[ck];
-          if (!ch || !ch.pts || typeof ch.pts !== 'object') return;
-          Object.keys(ch.pts).forEach(rawBid => {
-            const bid = normalizeLoggerKey(rawBid);
-            const arr = ch.pts[rawBid];
-            if (!Array.isArray(arr)) return;
-            if (!trails[bid]) trails[bid] = [];
-            arr.forEach(row => {
-              if (Array.isArray(row) && row.length >= 7) {
-                // [relMs, x, y, lat, lon, sog, cog, gapFlag]
-                trails[bid].push({
-                  t: startedAt + Number(row[0] || 0),
-                  x: Number(row[1] || 0),
-                  y: Number(row[2] || 0),
-                  lat: Number(row[3] || 0),
-                  lon: Number(row[4] || 0),
-                  sog: Number(row[5] || 0),
-                  cog: Number(row[6] || 0),
-                  gap: Number(row[7] || 0) === 1
-                });
-              } else if (row && typeof row === 'object' && Number.isFinite(row.t)) {
-                trails[bid].push(row);
-              }
-            });
+          Object.keys(trails).forEach(bid => {
+            if (!mergedTrails[bid]) mergedTrails[bid] = [];
+            mergedTrails[bid].push(...trails[bid]);
           });
         });
 
-        const boatsMetaObj = meta.boats || {};
-        const boatIds = Array.from(new Set([...Object.keys(boatsMetaObj).map(normalizeLoggerKey), ...Object.keys(trails)])).sort();
+        // 各艇ごとに時系列ソート＆重複タイムスタンプ除去
+        let minPtT = Infinity, maxPtT = 0;
+        Object.keys(mergedTrails).forEach(bid => {
+          const sorted = mergedTrails[bid].sort((a, b) => a.t - b.t);
+          const dedup = [];
+          for (let i = 0; i < sorted.length; i++) {
+            const cur = sorted[i];
+            const prev = dedup.length ? dedup[dedup.length - 1] : null;
+            if (prev && Math.abs(cur.t - prev.t) < 80) continue;
+            dedup.push(cur);
+            if (cur.t < minPtT) minPtT = cur.t;
+            if (cur.t > maxPtT) maxPtT = cur.t;
+          }
+          mergedTrails[bid] = dedup;
+        });
+
+        if (Number.isFinite(minPtT) && minPtT < minStart) minStart = minPtT;
+        if (maxPtT > maxEnd) maxEnd = maxPtT;
+        if (!Number.isFinite(minStart)) minStart = Date.now();
+        if (maxEnd < minStart) maxEnd = minStart;
+
+        const isDaily = (typeof sessObj === 'object' && sessObj.isDailyTotal) || sessionId.startsWith('day_') || sessionId.startsWith('vday_');
+        const recMode = isDaily
+          ? 'run'
+          : (['run', 'start', 'race'].includes(firstMeta.appMode) ? firstMeta.appMode : 'run');
+        const finalTitle = isDaily
+          ? formatDailyTotalTitle(minStart, maxEnd)
+          : normalizeModeSessionTitle(firstMeta.title || (typeof sessObj === 'object' ? sessObj.label : ''), recMode, minStart);
+
+        const boatIds = Array.from(new Set([...Object.keys(mergedBoatsMeta), ...Object.keys(mergedTrails)])).sort();
         const rosterSnapshot = boatIds.map((bid, idx) => {
-          const bm = boatsMetaObj[bid] || {};
+          const bm = mergedBoatsMeta[bid] || {};
           return {
             loggerId: bid,
             loggerShort: bid,
@@ -2454,23 +2792,24 @@
             sail: bm.sail || bid,
             skipper: bm.name || bm.skipper || '',
             color: bm.color || BOAT_PALETTE[idx % BOAT_PALETTE.length],
-            bowOffsetM: Number.isFinite(meta.bowOffsetM) ? meta.bowOffsetM : state.bowOffsetM
+            bowOffsetM: Number.isFinite(firstMeta.bowOffsetM) ? firstMeta.bowOffsetM : state.bowOffsetM
           };
         });
 
         const hydrated = {
           id: sessionId,
-          label: meta.title || sessionId,
-          recordedMode: ['run', 'start', 'race'].includes(meta.appMode) ? meta.appMode : 'run',
-          baseWindDir: Number.isFinite(meta.baseWindDir) ? meta.baseWindDir : 0,
-          baseTackAngle: Number.isFinite(meta.baseTackAngle) ? meta.baseTackAngle : 45,
-          originLat,
-          originLon,
-          marks: meta.marks || null,
+          label: finalTitle,
+          recordedMode: recMode,
+          baseWindDir: Number.isFinite(firstMeta.baseWindDir) ? firstMeta.baseWindDir : 0,
+          baseTackAngle: Number.isFinite(firstMeta.baseTackAngle) ? firstMeta.baseTackAngle : 45,
+          originLat: Number.isFinite(firstMeta.originLat) ? firstMeta.originLat : ORIGIN_LAT,
+          originLon: Number.isFinite(firstMeta.originLon) ? firstMeta.originLon : ORIGIN_LON,
+          marks: mergedMarks,
           rosterSnapshot,
-          trails,
-          hasRealTrails: Object.values(trails).some(a => a.length >= 2),
+          trails: mergedTrails,
+          hasRealTrails: Object.values(mergedTrails).some(a => a.length >= 2),
           isCloud: true,
+          isDailyTotal: isDaily,
           isBuiltin: false
         };
         state.cloudDataCache.set(sessionId, hydrated);
@@ -2482,7 +2821,7 @@
     }
     // ==================== [前半ここまで：このすぐ下に後半コードを貼り付けてください] ====================
     /* ============================================================
-       過去データ統合管理（クラウド自動保存 ＋ 端末保存 ＋ JSON読込 ＋ デモ）
+       過去データ統合管理（①1日トータル ＋ ②モード別 ＋ 端末保存 ＋ デモ）
        ============================================================ */
     function createDefaultRosterSnapshot() {
       return DEFAULT_SAILORS.map((s, i) => ({
@@ -2502,17 +2841,19 @@
       // Firebase /sessionData/{id} の生JSONダンプ形式にも対応
       if (s.meta && s.chunks && typeof s.chunks === 'object') {
         const meta = s.meta;
-        const startedAt = Number(meta.startedAt || Date.now());
+        const metaStart = Number(meta.startedAt || Date.now());
         const trails = {};
         Object.keys(s.chunks).sort().forEach(ck => {
-          const ptsObj = s.chunks[ck]?.pts || {};
+          const ch = s.chunks[ck];
+          const chunkBase = Number(ch?.baseTs) > 0 ? Number(ch.baseTs) : metaStart;
+          const ptsObj = ch?.pts || {};
           Object.keys(ptsObj).forEach(rawBid => {
             const bid = normalizeLoggerKey(rawBid);
             if (!trails[bid]) trails[bid] = [];
             (ptsObj[rawBid] || []).forEach(row => {
               if (Array.isArray(row) && row.length >= 7) {
                 trails[bid].push({
-                  t: startedAt + Number(row[0] || 0),
+                  t: chunkBase + Number(row[0] || 0),
                   x: Number(row[1] || 0), y: Number(row[2] || 0),
                   lat: Number(row[3] || 0), lon: Number(row[4] || 0),
                   sog: Number(row[5] || 0), cog: Number(row[6] || 0),
@@ -2525,6 +2866,9 @@
         s = {
           id: meta.id || `import_${Date.now()}`,
           title: meta.title || '読込クラウドログ',
+          recordType: meta.recordType,
+          startedAt: meta.startedAt,
+          endedAt: meta.endedAt,
           appMode: meta.appMode || 'run',
           baseWindDir: meta.baseWindDir,
           baseTackAngle: meta.baseTackAngle,
@@ -2537,10 +2881,14 @@
       }
 
       const id = String(s.id || `import_${Date.now()}`);
-      const label = s.label || s.title || '保存済みログ';
       const recordedMode = ['run', 'start', 'race'].includes(s.recordedMode || s.appMode)
         ? (s.recordedMode || s.appMode)
         : 'run';
+      const isDaily = (s.recordType === 'daily_total' || id.startsWith('day_') || id.startsWith('vday_'));
+      const rawTitle = s.label || s.title || '保存済みログ';
+      const label = isDaily
+        ? ((Number(s.startedAt) > 0 && Number(s.endedAt) > 0) ? formatDailyTotalTitle(Number(s.startedAt), Number(s.endedAt)) : rawTitle)
+        : normalizeModeSessionTitle(rawTitle, recordedMode, Number(s.startedAt || s.savedAt || 0));
 
       let rosterSnapshot = Array.isArray(s.rosterSnapshot) ? s.rosterSnapshot : null;
       if (!rosterSnapshot && Array.isArray(s.boats) && s.boats.length > 0) {
@@ -2589,15 +2937,16 @@
         recordedMode,
         rosterSnapshot,
         hasRealTrails,
+        isDailyTotal: isDaily,
         isBuiltin: false,
         isCloud: false,
         isImported,
         originLat: Number.isFinite(s.originLat) ? s.originLat : ORIGIN_LAT,
         originLon: Number.isFinite(s.originLon) ? s.originLon : ORIGIN_LON,
-        dotColor: isImported ? 'var(--purple)' : (s.dotColor || 'var(--green)'),
+        dotColor: isImported ? 'var(--purple)' : (s.dotColor || modeDotColor(recordedMode)),
         sub: s.sub || (isImported
           ? `📂 JSON読込ログ (${rosterSnapshot.length}艇)`
-          : (hasRealTrails ? `💾 端末保存GPSログ (${rosterSnapshot.length}艇)` : `💾 保存設定ログ (${rosterSnapshot.length}艇)`))
+          : (hasRealTrails ? `💾 ${appModeLabelJp(recordedMode)} · 端末保存 (${rosterSnapshot.length}艇)` : `💾 保存設定ログ (${rosterSnapshot.length}艇)`))
       };
     }
 
@@ -2660,7 +3009,8 @@
         });
       };
       pushUnique(state.importedSessions);
-      pushUnique(state.cloudSessions);
+      pushUnique(state.cloudDailySessions);
+      pushUnique(state.cloudModeSessions);
       pushUnique(state.localUserSessions);
       pushUnique(cachedBuiltins.length ? cachedBuiltins : buildBuiltinSessions());
       state.sessions = combined;
@@ -2678,9 +3028,11 @@
     }
 
     function requestDeleteSession(sess) {
-      if (!sess || sess.isBuiltin) return;
+      if (!sess || sess.isBuiltin || sess.isVirtualDaily) return;
       const whereTxt = sess.isCloud
-        ? 'Firebase クラウド上の自動保存ログ（全端末共有）から完全に削除します。'
+        ? (sess.isDailyTotal
+          ? 'Firebase クラウド上の「1日トータル記録」を削除します（個別のモード別記録は残ります）。'
+          : 'Firebase クラウド上のこのモード記録（全端末共有）を削除します。')
         : (sess.isImported ? '読み込んだ一時ログを一覧から閉じます。' : 'このブラウザの保存済みログから削除します。');
       openConfirmModal(
         `⚠ 「${sess.label}」を削除しますか？`,
@@ -2691,7 +3043,7 @@
     }
 
     async function executeDeleteSession(sess) {
-      if (!sess || sess.isBuiltin) return;
+      if (!sess || sess.isBuiltin || sess.isVirtualDaily) return;
       if (sess.isCloud) {
         if (!state.cloudDbUrl) return;
         try {
@@ -2699,8 +3051,8 @@
             fetch(`${state.cloudDbUrl}/sessionIndex/${encodeURIComponent(sess.id)}.json`, { method: 'DELETE' }),
             fetch(`${state.cloudDbUrl}/sessionData/${encodeURIComponent(sess.id)}.json`, { method: 'DELETE' })
           ]);
-          state.cloudSessions = state.cloudSessions.filter(x => x.id !== sess.id);
           state.cloudDataCache.delete(sess.id);
+          await fetchCloudSessionIndex(false);
           showToast('☁ クラウド保存ログを削除しました');
         } catch (e) {
           showToast('クラウドログの削除に失敗しました');
@@ -2726,7 +3078,6 @@
       if (!menu) return;
       menu.innerHTML = '';
 
-      // 上部クラウド再取得バー
       const topBar = document.createElement('div');
       topBar.className = 'session-menu-bar';
       const stSpan = document.createElement('span');
@@ -2734,7 +3085,7 @@
       stSpan.textContent = state.cloudDbUrl
         ? (state.cloudIndexStatus === 'loading'
           ? '⏳ クラウド履歴を取得中...'
-          : `☁ クラウド ${state.cloudSessions.length}件 ／ 端末 ${state.localUserSessions.length}件`)
+          : `☁ 1日計 ${state.cloudDailySessions.length}件 ／ モード別 ${state.cloudModeSessions.length}件`)
         : `端末保存 ${state.localUserSessions.length}件（クラウド未設定）`;
 
       const refBtn = document.createElement('button');
@@ -2743,6 +3094,7 @@
       refBtn.textContent = '🔄 最新取得';
       refBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        state.cloudDataCache.clear();
         fetchCloudSessionIndex(true);
         syncRegistryFromCloudOnce();
       });
@@ -2771,7 +3123,12 @@
           titleSpan.innerHTML = `<span style="color:${dotColor};">●</span> ${sess.label}`;
           topRow.appendChild(titleSpan);
 
-          if (!sess.isBuiltin) {
+          if (sess.isVirtualDaily) {
+            const tag = document.createElement('span');
+            tag.className = 'session-auto-tag';
+            tag.textContent = '日別集約';
+            topRow.appendChild(tag);
+          } else if (!sess.isBuiltin) {
             const delBtn = document.createElement('span');
             delBtn.className = 'session-del-btn';
             delBtn.textContent = '削除';
@@ -2798,9 +3155,10 @@
       };
 
       appendGroup('📂 JSON読込ログ', state.importedSessions);
-      appendGroup('☁ クラウド自動保存ログ (coach.html)', state.cloudSessions);
+      appendGroup('📅 ① 1日トータル記録 (YYYY/MM/DD HH:MM - HH:MM)', state.cloudDailySessions);
+      appendGroup('⛵ ② モード別記録 (走り / スタート / レース)', state.cloudModeSessions);
       appendGroup('💾 この端末の手動保存ログ', state.localUserSessions);
-      appendGroup('⛵ 内蔵デモ・サンプル履歴', cachedBuiltins);
+      appendGroup('🧪 内蔵デモ・サンプル履歴', cachedBuiltins);
     }
 
     /* ============================================================
@@ -2882,8 +3240,9 @@
     }
 
     /* ============================================================
-       実測GPS航跡（クラウドチャンク / 端末保存）を 0.5秒グリッドへ変換して再生構築
-       ・5秒超の電波途絶区間は inGap: true フラグで保持し破線描画に対応
+       実測GPS航跡（1日トータル長時間ログ ＆ モード別ログ）再生構築
+       ・90分以下は0.5秒刻み、長時間1日トータル記録は動的ステップ(1s〜4s)で軽快に再生
+       ・5秒超の電波途絶・昼休み区間は inGap: true フラグで保持し破線描画に対応
        ============================================================ */
     function loadRealTrailsFromSession(sess) {
       const trailsObj = sess.trails || {};
@@ -2903,6 +3262,9 @@
       if (!Number.isFinite(minEpoch) || maxEpoch <= minEpoch + 500) return false;
 
       const durationSec = Math.max(5, Math.ceil((maxEpoch - minEpoch) / 1000));
+      // 長時間の1日トータル記録でもメモリを圧迫せず滑らかにシークできるようステップ間隔を自動調整
+      const stepSec = durationSec <= 5400 ? 0.5 : (durationSec <= 14400 ? 1.0 : (durationSec <= 28800 ? 2.0 : 4.0));
+      const invStep = 1 / stepSec;
       const builtBoats = [];
 
       Object.keys(trailsObj).sort().forEach((rawBoatId, idx) => {
@@ -2928,20 +3290,21 @@
 
         const resampled = [];
         let cursor = 0;
-        const tStart = Math.max(0, Math.floor(relPts[0].t * 2) / 2);
-        const tEnd   = Math.min(durationSec, Math.ceil(relPts[relPts.length - 1].t * 2) / 2);
+        const tStart = Math.max(0, Math.floor(relPts[0].t * invStep) / invStep);
+        const tEnd   = Math.min(durationSec, Math.ceil(relPts[relPts.length - 1].t * invStep) / invStep);
 
-        for (let t = tStart; t <= tEnd; t += 0.5) {
-          while (cursor < relPts.length - 2 && relPts[cursor + 1].t < t) cursor++;
+        for (let t = tStart; t <= tEnd + 1e-6; t += stepSec) {
+          const rt = Math.round(t * invStep) / invStep;
+          while (cursor < relPts.length - 2 && relPts[cursor + 1].t < rt) cursor++;
           const a = relPts[cursor];
           const b = relPts[Math.min(relPts.length - 1, cursor + 1)];
           const span = Math.max(0.001, b.t - a.t);
-          const f = clamp((t - a.t) / span, 0, 1);
+          const f = clamp((rt - a.t) / span, 0, 1);
           const segIsGap = (b.gap || span > 5.0) && f > 0.001;
           const hdg = steerAngle(a.hdg, b.hdg, Math.abs(angleDiff(b.hdg, a.hdg)) * f);
-          const sog = a.sog + (b.sog - a.sog) * f;
+          const sog = segIsGap ? 0 : (a.sog + (b.sog - a.sog) * f);
           resampled.push({
-            t,
+            t: rt,
             x: a.x + (b.x - a.x) * f,
             y: a.y + (b.y - a.y) * f,
             hdg,
@@ -2975,6 +3338,7 @@
           bowOffsetM: origBow,
           finishTime: null,
           baseEpochMs: minEpoch,
+          stepSec,
           rawRelPts: relPts,
           path: resampled
         });
@@ -2983,6 +3347,7 @@
       if (builtBoats.length === 0) return false;
 
       state.isRealLogSession = true;
+      state.sessionBaseEpochMs = minEpoch;
       state.simStartTime = 0;
       state.simEndTime   = durationSec;
       state.boats        = builtBoats;
@@ -2992,8 +3357,9 @@
         applyRosterModeToCurrentBoats();
       }
 
+      const shiftStep = Math.max(2, Math.ceil(durationSec / 600));
       const shiftTimeline = [];
-      for (let t = 0; t <= durationSec; t += 2) {
+      for (let t = 0; t <= durationSec; t += shiftStep) {
         const wRad = state.baseWindDir * Math.PI / 180;
         const rx = Math.cos(wRad), ry = -Math.sin(wRad);
         const lArr = [], rArr = [];
@@ -3014,6 +3380,7 @@
       if (sl) {
         sl.min = state.simStartTime;
         sl.max = getEndTime();
+        sl.step = String(stepSec);
       }
       precomputeAllBoatTacks();
       return true;
@@ -3042,8 +3409,9 @@
     }
 
     function generateFreeRunSimulationData(rosterSnapshot = null) {
-      state.isRealLogSession = false;
-      state.simTrueWindBase  = 14;
+      state.isRealLogSession   = false;
+      state.sessionBaseEpochMs = null;
+      state.simTrueWindBase    = 14;
       const roster = buildRosterFromSnapshot(rosterSnapshot);
       const dt = 0.5, startT = 0, endT = 260;
 
@@ -3127,6 +3495,7 @@
         color: rn.meta.color,
         bowOffsetM: rn.meta.bowOffsetM ?? state.bowOffsetM,
         finishTime: null,
+        stepSec: 0.5,
         path: rn.path
       }));
       state.visibleBoatIds = new Set(state.boats.map(b => b.id));
@@ -3134,7 +3503,7 @@
       if (state.useLatestRegistry) applyRosterModeToCurrentBoats();
 
       const sl = document.getElementById('time-slider');
-      if (sl) { sl.min = state.simStartTime; sl.max = getEndTime(); }
+      if (sl) { sl.min = state.simStartTime; sl.max = getEndTime(); sl.step = '0.5'; }
       precomputeAllBoatTacks();
     }
 
@@ -3169,10 +3538,11 @@
     }
 
     function generateSimulationData(penaltyDemo = true, rosterSnapshot = null) {
-      state.isRealLogSession = false;
-      state.simPenaltyMode   = penaltyDemo;
-      state.simStartTime     = -60;
-      state.simTrueWindBase  = state.baseWindDir;
+      state.isRealLogSession   = false;
+      state.sessionBaseEpochMs = null;
+      state.simPenaltyMode     = penaltyDemo;
+      state.simStartTime       = -60;
+      state.simTrueWindBase    = state.baseWindDir;
 
       const roster = buildRosterFromSnapshot(rosterSnapshot);
       const dt = 0.5, startT = -60, maxT = 640;
@@ -3436,6 +3806,7 @@
         color: rn.meta.color,
         bowOffsetM: rn.meta.bowOffsetM ?? state.bowOffsetM,
         finishTime: rn.finishTime,
+        stepSec: 0.5,
         path: rn.path.filter(p => p.t <= state.simEndTime)
       }));
       state.visibleBoatIds = new Set(state.boats.map(b => b.id));
@@ -3443,7 +3814,7 @@
       if (state.useLatestRegistry) applyRosterModeToCurrentBoats();
 
       const sl = document.getElementById('time-slider');
-      if (sl) { sl.min = state.simStartTime; sl.max = getEndTime(); }
+      if (sl) { sl.min = state.simStartTime; sl.max = getEndTime(); sl.step = '0.5'; }
       precomputeAllBoatTacks();
     }
 
@@ -3466,14 +3837,16 @@
     function getPtAt(boat, t) {
       const p = boat.path;
       if (!p || !p.length) return null;
+      const step = boat.stepSec || 0.5;
       const c = Math.max(p[0].t, Math.min(p[p.length - 1].t, t));
-      const idxFloat = (c - p[0].t) / 0.5;
+      const idxFloat = (c - p[0].t) / step;
       const i0 = Math.max(0, Math.min(p.length - 1, Math.floor(idxFloat)));
       const i1 = Math.min(p.length - 1, i0 + 1);
       const f = idxFloat - i0;
       const a = p[i0], b = p[i1];
       const hdg = steerAngle(a.hdg, b.hdg, Math.abs(angleDiff(b.hdg, a.hdg)) * f);
-      const sog = a.sog + (b.sog - a.sog) * f;
+      const inGap = f < 0.02 ? Boolean(a.inGap) : Boolean(b.inGap);
+      const sog = inGap ? 0 : (a.sog + (b.sog - a.sog) * f);
       const sp  = classifySailingPoint(hdg, sog, state.baseWindDir);
       return {
         t: c,
@@ -3486,7 +3859,7 @@
         axisDev: sp.axisDev,
         sailingPoint: sp,
         leg: a.leg,
-        inGap: Boolean(a.inGap || b.inGap),
+        inGap,
         blanket: Boolean(a.blanket),
         inRightGust: Boolean(a.inRightGust)
       };
@@ -3690,6 +4063,9 @@
 
       const windowEnd = baseT + winSec, limitT = Math.min(windowEnd, tNow);
       const path = boat.path || [];
+      const step = boat.stepSec || 0.5;
+      const lookbackIdx = Math.max(1, Math.round(2.0 / step));
+
       let maxSog = ptBase ? ptBase.sog : 0;
       for (let i = 0; i < path.length; i++) {
         if (path[i].t < baseT) continue;
@@ -3722,10 +4098,10 @@
           for (let i = startIdx; i < path.length; i++) {
             const p = path[i];
             if (p.t > limitT) break;
-            if (p.t - baseT < 2.0 || i < 4) continue;
-            const gain = p.sog - path[i - 4].sog;
+            if (p.t - baseT < 2.0 || i < lookbackIdx) continue;
+            const gain = p.sog - path[i - lookbackIdx].sog;
             if (p.sog >= 2.2 && gain < 0.05) {
-              flatStreak += 0.5;
+              flatStreak += step;
               if (flatStreak >= 2.0) return { timeLabel: `+${Math.max(0, p.t - baseT).toFixed(1)}s`, speedLabel: `${p.sog.toFixed(2)}kt`, done: true, status: 'reached' };
             } else flatStreak = 0;
           }
@@ -3788,7 +4164,7 @@
     }
 
     /* ============================================================
-       マップ座標変換・描画（途絶区間破線描画 ＋ 長時間ログLOD高速描画）
+       マップ座標変換・描画（途絶区間破線描画 ＋ 長時間1日ログLOD高速描画）
        ============================================================ */
     function worldToScreen(wx, wy) {
       const ppm = state.basePixelsPerMeter * state.zoom;
@@ -3812,15 +4188,21 @@
         }
       });
 
-      // 実測ログ時は実航跡も視野範囲に含める（離れた海面・陸上歩行エリアにも自動フィット）
       if (!Number.isFinite(minX) || state.isRealLogSession) {
         state.boats.forEach(b => {
           if (!state.visibleBoatIds.has(b.id)) return;
-          (b.path || []).forEach((p, idx) => {
-            if (idx % 4 !== 0 && idx !== b.path.length - 1) return;
+          const path = b.path || [];
+          const stride = Math.max(1, Math.floor(path.length / 400));
+          for (let idx = 0; idx < path.length; idx += stride) {
+            const p = path[idx];
             minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
             minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-          });
+          }
+          if (path.length > 0) {
+            const last = path[path.length - 1];
+            minX = Math.min(minX, last.x); maxX = Math.max(maxX, last.x);
+            minY = Math.min(minY, last.y); maxY = Math.max(maxY, last.y);
+          }
         });
       }
 
@@ -4011,7 +4393,7 @@
       const blinkOn = Math.floor(performance.now() / 380) % 2 === 0;
       const hasFocus = Boolean(state.focusedBoatId);
 
-      // 航跡描画（連続する途絶区間は1本の破線パスにまとめ、広域表示では1.2px未満の重複点をLOD間引き）
+      // 航跡描画（連続する途絶区間は1本の破線パスにまとめ、広域全表示時はLOD間引き）
       state.boats.forEach(boat => {
         if (!state.visibleBoatIds.has(boat.id)) return;
         const isFocused = boat.id === state.focusedBoatId;
@@ -4026,7 +4408,6 @@
           if (p1.t > state.currentTime) break;
           if (p1.t < trailStart) { i++; continue; }
 
-          // 電波途絶ギャップ区間: 連続する inGap 点を1つのパスにまとめて破線描画
           if (p1.inGap) {
             const gStart = worldToScreen(path[i - 1].x, path[i - 1].y);
             let j = i;
@@ -4038,7 +4419,7 @@
             seaCtx.setLineDash([5, 6]);
             seaCtx.lineWidth = isFocused ? 2.4 : 1.7;
             seaCtx.strokeStyle = getTrailSegmentColor(p1, boat.color);
-            seaCtx.globalAlpha = alphaBase * 0.58;
+            seaCtx.globalAlpha = alphaBase * 0.55;
             seaCtx.beginPath();
             seaCtx.moveTo(gStart.sx, gStart.sy);
             seaCtx.lineTo(gEnd.sx, gEnd.sy);
@@ -4054,7 +4435,6 @@
           const s1 = worldToScreen(p1.x, p1.y);
           const isLastVis = (i === path.length - 1) || (path[i + 1].t > state.currentTime) || path[i + 1].inGap;
 
-          // 長時間全表示時のLOD間引き（1.2px未満はスキップして端点を繋ぐ）
           if (!isLastVis && Math.hypot(s1.sx - s0.sx, s1.sy - s0.sy) < 1.2) {
             prevScreen = s0;
             i++;
@@ -4101,7 +4481,7 @@
         const midYHull = (-frontLen + backLen) * 0.35;
 
         seaCtx.save();
-        seaCtx.globalAlpha = hasFocus && !isFocused ? 0.35 : (pt.inGap ? 0.6 : 1.0);
+        seaCtx.globalAlpha = hasFocus && !isFocused ? 0.35 : (pt.inGap ? 0.58 : 1.0);
         seaCtx.save();
         seaCtx.translate(sx, sy); seaCtx.rotate(pt.hdg * Math.PI / 180);
         seaCtx.fillStyle = boat.color;
@@ -4154,7 +4534,7 @@
         seaCtx.restore();
       });
 
-      // マーク描画（active なマークのみ表示）
+      // マーク描画
       MARK_ORDER.forEach(id => {
         const m = state.marks[id];
         if (!m || !m.active) return;
@@ -4349,7 +4729,7 @@
         const sailBadge = card.querySelector('.sail-state-badge');
         const sbCls = sp.leg === 'upwind' ? 'upwind' : (sp.leg === 'downwind' ? 'downwind' : (sp.leg === 'reach' ? 'reach' : ''));
         sailBadge.className = 'sail-state-badge' + (sbCls ? ` ${sbCls}` : '');
-        sailBadge.textContent = pt.inGap ? '途絶補間' : sp.badgeText;
+        sailBadge.textContent = pt.inGap ? '途絶/待機' : sp.badgeText;
 
         const badge = card.querySelector('.boat-badge');
         badge.className = 'boat-badge';
@@ -4469,7 +4849,7 @@
     }
 
     /* ============================================================
-       モード切替・終了ボタン・セッションロード（クラウド非同期対応）
+       モード切替・終了ボタン・セッションロード（1日計＆モード別対応）
        ============================================================ */
     function syncModeUI() {
       document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.appmode === state.appMode));
@@ -4541,10 +4921,9 @@
       if (!sess) return;
       const myToken = ++sessionLoadToken;
 
-      // クラウド自動保存ログの場合はオンデマンドで20秒チャンク群を取得・結合
       if (sess.isCloud && !sess.trails) {
         document.getElementById('session-label').textContent = `⏳ ${sess.label}`;
-        const hydrated = await fetchCloudSessionFullData(sess.id, false);
+        const hydrated = await fetchCloudSessionFullData(sess, false);
         if (myToken !== sessionLoadToken) return;
         if (!hydrated || !hydrated.hasRealTrails) {
           showToast('このクラウドログにはまだ再生可能な航跡点が記録されていません');
@@ -4566,13 +4945,18 @@
         state.marks = blankMarks;
         state.baseWindDir = 0;
       } else if (!sess.isBuiltin && sess.hasRealTrails) {
-        // 実測ログ時は保存されたマークの設置状態(active)を厳密に再現（未設置マークでカメラが飛ばないよう保護）
         const blankMarks = JSON.parse(JSON.stringify(DEFAULT_MARKS));
         MARK_ORDER.forEach(k => {
           const sm = sess.marks ? sess.marks[k] : null;
           if (sm && typeof sm === 'object') {
-            blankMarks[k].x = Number(sm.x) || 0;
-            blankMarks[k].y = Number(sm.y) || 0;
+            if (typeof sm.lat === 'number' && typeof sm.lon === 'number' && (sm.lat !== 0 || sm.lon !== 0)) {
+              const loc = latLonToLocal(sm.lat, sm.lon);
+              blankMarks[k].x = loc.x;
+              blankMarks[k].y = loc.y;
+            } else {
+              blankMarks[k].x = Number(sm.x) || 0;
+              blankMarks[k].y = Number(sm.y) || 0;
+            }
             blankMarks[k].active = Boolean(sm.active);
           } else {
             blankMarks[k].active = false;
@@ -4630,7 +5014,7 @@
     }
 
     function sanitizeFilenamePart(str) {
-      return String(str || 'session').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 48);
+      return String(str || 'session').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 56);
     }
 
     function exportCurrentSessionJson() {
@@ -4670,6 +5054,9 @@
       const exportObj = {
         id: sess.isBuiltin ? `${sess.id}_${Date.now()}` : sess.id,
         title: sess.label,
+        recordType: sess.isDailyTotal ? 'daily_total' : 'mode_segment',
+        startedAt: baseEpoch,
+        endedAt: Math.round(baseEpoch + state.simEndTime * 1000),
         exportedAt: Date.now(),
         appMode: state.appMode,
         baseWindDir: state.baseWindDir,
@@ -4693,7 +5080,7 @@
       if (!sess || state.boats.length === 0) { showToast('出力できる航跡データがありません'); return; }
 
       const baseEpoch = state.boats[0]?.baseEpochMs || null;
-      const lines = ['time_sec,timestamp_iso,logger_id,sail_no,skipper,lat,lon,x_m,y_m,sog_kt,cog_deg,leg_type,angle_from_wind_deg,vmg_kt,gap'];
+      const lines = ['time_sec,timestamp_local,timestamp_iso,logger_id,sail_no,skipper,lat,lon,x_m,y_m,sog_kt,cog_deg,leg_type,angle_from_wind_deg,vmg_kt,gap'];
       const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
       state.boats.forEach(b => {
@@ -4701,10 +5088,13 @@
         (b.path || []).forEach(pt => {
           const ll = localToLatLon(pt.x, pt.y);
           const sp = classifySailingPoint(pt.hdg, pt.sog, state.baseWindDir);
-          const iso = baseEpoch ? new Date(baseEpoch + pt.t * 1000).toISOString() : '';
+          const ep = baseEpoch ? (baseEpoch + pt.t * 1000) : null;
+          const localStr = ep ? `${formatYmdSlash(ep)} ${formatHmsColon(ep)}` : '';
+          const iso = ep ? new Date(ep).toISOString() : '';
           const ang = sp.leg === 'downwind' ? sp.downAngle : sp.angleFromWind;
           lines.push([
             pt.t.toFixed(1),
+            localStr,
             iso,
             escCsv(b.loggerShort || b.id),
             escCsv(b.sail),
@@ -4723,7 +5113,6 @@
         });
       });
 
-      // Windows Excel 文字化け防止用の UTF-8 BOM 付き出力
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const fname = `dinghy_${sanitizeFilenamePart(sess.label)}.csv`;
       triggerBlobDownload(blob, fname);
@@ -4807,7 +5196,6 @@
         snapHead.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSnap(); } });
       }
 
-      // 記録時名簿 ⇔ 最新クラウド名簿(/registry) 切替
       document.getElementById('roster-mode-snap-btn')?.addEventListener('click', () => {
         state.useLatestRegistry = false;
         applyRosterModeToCurrentBoats();
@@ -4822,7 +5210,6 @@
         showToast('📡 loggers.html の最新クラウド名簿・色・バウ距離を適用しました');
       });
 
-      // JSON / CSV 出力・読込 ＆ クラウドURL設定
       document.getElementById('export-json-btn')?.addEventListener('click', exportCurrentSessionJson);
       document.getElementById('export-csv-btn')?.addEventListener('click', exportCurrentSessionCsv);
       document.getElementById('import-json-btn')?.addEventListener('click', () => {
@@ -4847,6 +5234,8 @@
         if (val) {
           await Promise.all([fetchCloudSessionIndex(true), syncRegistryFromCloudOnce()]);
         } else {
+          state.cloudDailySessions = [];
+          state.cloudModeSessions = [];
           state.cloudSessions = [];
           state.cloudIndexStatus = 'idle';
           rebuildCombinedSessions();
@@ -5175,14 +5564,15 @@
         updateCardsAndHud();
         requestAnimationFrame(animate);
 
-        // バックグラウンドでクラウド自動保存履歴(/sessionIndex)と名簿(/registry)を取得
         if (state.cloudDbUrl) {
           connectHistoryRegistryStream();
           syncRegistryFromCloudOnce();
           const ok = await fetchCloudSessionIndex(false);
           if (ok && sParam && !initialLocalMatch) {
-            if (sParam === 'latest' && state.cloudSessions.length > 0) {
-              await setSession(state.cloudSessions[0].id);
+            if (sParam === 'today' && state.cloudDailySessions.length > 0) {
+              await setSession(state.cloudDailySessions[0].id);
+            } else if (sParam === 'latest' && state.cloudModeSessions.length > 0) {
+              await setSession(state.cloudModeSessions[0].id);
             } else if (state.cloudSessions.some(s => s.id === sParam)) {
               await setSession(sParam);
             }
