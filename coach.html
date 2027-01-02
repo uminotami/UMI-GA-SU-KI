@@ -704,25 +704,8 @@
           <div id="marks-list" style="display:flex; flex-direction:column; gap:7px;"></div>
         </div>
 
+        <!-- ==================== 風・設定タブ（クラウドURL枠を削除・常時内部固定接続） ==================== -->
         <div id="tab-settings" class="tab-body">
-          <div class="cfg-card" id="cloud-cfg-card">
-            <div class="cfg-head">
-              <div class="cfg-title">☁ クラウド中継 ＆ 自動ログ保存</div>
-              <span id="cloud-status-badge" class="cfg-badge">未設定</span>
-            </div>
-            <div class="cfg-desc">Firebase URL を設定すると、①1日トータル記録（YYYY/MM/DD HH:MM - HH:MM）と ②モード別記録（走り/スタート/レース）の2形式で20秒おきに自動保存されます。</div>
-            <input id="cloud-db-url-input" type="url" placeholder="https://uminotami-a63ac-default-rtdb.asia-southeast1.firebasedatabase.app" style="width:100%; padding:8px 9px; border-radius:8px; border:1px solid var(--border-light); background:var(--bg-input); color:var(--text-main); font-size:12px; font-family:monospace;" spellcheck="false" />
-            <div style="display:flex; gap:6px;">
-              <button id="cloud-save-btn" class="gps-place-btn avg" type="button" style="flex:1;">☁ 保存＆接続</button>
-              <button id="cloud-clear-btn" class="chip-btn" type="button">解除</button>
-            </div>
-            <label class="chk-label" style="padding-top:4px; border-top:1px dashed var(--border);">
-              <input id="opt-cloud-autosave" class="boat-chk" type="checkbox" checked />
-              <span>航跡を自動保存（①1日計 ＋ ②モード別）</span>
-            </label>
-            <div id="cloud-autosave-status" style="font-size:10px; color:var(--text-sub); line-height:1.45; font-variant-numeric:tabular-nums; white-space:pre-line;">自動保存: ロガー受信開始で自動スタート</div>
-          </div>
-
           <div class="cfg-card">
             <div class="cfg-head"><div class="cfg-title">📏 ロガー〜バウ（艇首）距離</div><span id="bow-offset-badge" class="cfg-badge">1.0m 補正</span></div>
             <div class="num-input-row"><span>バウ距離:</span><input id="bow-offset-input" class="num-input" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="1.0" /><span>m</span></div>
@@ -907,7 +890,7 @@
 
     const state = {
       appMode: 'run', colorMode: 'axis', baseWindDir: 0, baseTackAngle: 45, bowOffsetM: 1.0,
-      markMeasureSec: 3, // 海上ドリフト対策: デフォルト3秒（1秒/3秒/5秒/15秒切替）
+      markMeasureSec: 3,
       trailDurationSec: 60, recallRule: '360', startAccelMethod: 'peak',
       targetSogMode: 'auto', manualTargetSog: 4.2, autoTargetSog: 4.25, startAccelWindowSec: 30,
       startTimerBaseMin: 3, startTimerFreeSec: 10,
@@ -986,13 +969,11 @@
       return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // ① 1日トータル記録のタイトル形式: "YYYY/MM/DD HH:MM - HH:MM"
     function formatDailyTotalTitle(startEpochMs, endEpochMs) {
       const endSafe = Math.max(startEpochMs, endEpochMs || startEpochMs);
       return `${formatYmdSlash(startEpochMs)} ${formatHmColon(startEpochMs)} - ${formatHmColon(endSafe)}`;
     }
 
-    // ② モード別記録のタイトル形式: "YYYY/MM/DD HH:MM (走り|スタート|レース)"
     function formatModeSegmentTitle(startEpochMs, mode) {
       return `${formatYmdSlash(startEpochMs)} ${formatHmColon(startEpochMs)} (${appModeLabelJp(mode)})`;
     }
@@ -1505,16 +1486,16 @@
 
     /* ============================================================
        ★ 2. デュアル自動クラウドログ保存エンジン (history.html連携)
-       ① 1日トータル記録 : day_YYYYMMDD -> "YYYY/MM/DD HH:MM - HH:MM" (再読込しても当日分へ連続追記)
+       ① 1日トータル記録 : day_YYYYMMDD -> "YYYY/MM/DD HH:MM - HH:MM"
        ② モード別記録   : mode_YYYYMMDD_HHMMSS_mode_xxxx -> "YYYY/MM/DD HH:MM (走り|スタート|レース)"
        ============================================================ */
     class CloudAutoRecorder {
       constructor() {
         this.clientId         = 'c_' + Math.random().toString(36).slice(2, 9);
-        this.daily            = null;  // 当日の1日トータル記録ターゲット
-        this.modeSeg          = null;  // 現在のモード別記録ターゲット
-        this.closingModeSegs  = [];    // モード切替時に確定待ちの旧モードセグメントキュー
-        this.dailyRemoteSeeds = {};    // ymdCompact -> Firebase上の既存1日計インデックス情報
+        this.daily            = null;
+        this.modeSeg          = null;
+        this.closingModeSegs  = [];
+        this.dailyRemoteSeeds = {};
         this.lastObservedMode = state.appMode;
         this.flushing         = false;
         this.isLeader         = true;
@@ -1525,7 +1506,6 @@
         this.modeWatchTimerId = null;
       }
 
-      // Part 2 との完全互換プロパティ（未送信ポイント総数）
       get pendingCount() {
         let total = 0;
         if (this.daily) total += this.daily.pendingCount;
@@ -1545,7 +1525,6 @@
         if (this.timerId) clearInterval(this.timerId);
         this.timerId = setInterval(() => this.flushChunk(false, false), 5000);
 
-        // モード切替（走り ⇄ スタート ⇄ レース）を自動監視して旧モードを即時確定フラッシュ
         if (this.modeWatchTimerId) clearInterval(this.modeWatchTimerId);
         this.modeWatchTimerId = setInterval(() => {
           if (state.appMode !== this.lastObservedMode) {
@@ -1597,7 +1576,6 @@
 
       ensureDailyTarget(ptEpochMs) {
         const ymd = formatYmdCompact(ptEpochMs);
-        // 日付が変わった場合は前日分をクローズキューへ移して新しい日のトータル記録を開始
         if (this.daily && this.daily.ymd !== ymd) {
           if (this.daily.pendingCount > 0) {
             this.closingModeSegs.push(this.daily);
@@ -1673,7 +1651,6 @@
         this.retireCurrentModeSegment();
         this.updateBadgeUI();
         if (hadPending) {
-          // モード切替時点までの旧モード航跡を即座にクラウドへ確定送信
           this.flushChunk(true, false);
         }
       }
@@ -1703,7 +1680,6 @@
         if (!state.cloudAutoSave || !state.cloudDbUrl) return;
 
         if (state.appMode !== this.lastObservedMode) {
-          const prev = this.lastObservedMode;
           this.lastObservedMode = state.appMode;
           this.retireCurrentModeSegment();
           if (this.closingModeSegs.length > 0) {
@@ -1728,7 +1704,6 @@
           gap: Boolean(pt.gap)
         };
 
-        // ① 1日トータル記録 と ② 現在モード別記録 の両方へ同時キューイング
         const dailyTarget = this.ensureDailyTarget(pt.t);
         const modeTarget  = this.ensureModeTarget(pt.t, state.appMode);
         this.appendPointToTarget(dailyTarget, boatId, boatMeta, rawPoint);
@@ -1736,9 +1711,8 @@
         this.updateBadgeUI();
       }
 
-      updateBadgeUI(statusNote = '') {
+      updateBadgeUI() {
         const pill = document.getElementById('auto-rec-badge');
-        const sub  = document.getElementById('cloud-autosave-status');
         const hasAnySession = Boolean(this.daily || this.modeSeg);
         const active = state.cloudAutoSave && Boolean(state.cloudDbUrl) && hasAnySession;
 
@@ -1751,24 +1725,6 @@
           } else {
             const dPts = this.daily ? (this.daily.totalPoints + this.daily.pendingCount) : 0;
             pill.textContent = `☁ 記録中 [${appModeLabelJp(state.appMode)}] 日計${dPts}点`;
-          }
-        }
-
-        if (sub) {
-          if (!state.cloudDbUrl) {
-            sub.textContent = '自動保存: クラウドURL未設定';
-          } else if (!state.cloudAutoSave) {
-            sub.textContent = '自動保存: OFF（手動「ログ保存」のみ有効）';
-          } else if (!hasAnySession) {
-            sub.textContent = `自動保存待機中（現在モード: ${appModeLabelJp(state.appMode)}）\nロガー受信開始で ①1日計 と ②モード別 を同時記録します`;
-          } else {
-            const dLine = this.daily
-              ? `①1日計: ${this.daily.title} (${this.daily.totalPoints}点送信済)`
-              : '①1日計: 待機中';
-            const mLine = this.modeSeg
-              ? `②モード: ${this.modeSeg.title} (${this.modeSeg.totalPoints}点送信済)`
-              : `②モード: 切替待機中 (${appModeLabelJp(state.appMode)})`;
-            sub.textContent = `${dLine}\n${mLine}${statusNote ? ' [' + statusNote + ']' : ''}`;
           }
         }
       }
@@ -1829,7 +1785,6 @@
         target.pendingRawByBoat = {};
         target.pendingCount = 0;
 
-        // ページ再読み込み後もチャンクキーが絶対に衝突しないタイムスタンプ＋連番キー
         const cSeq = now * 100 + (++this.chunkCounter % 100);
         const chunkKey = `c_${String(now).padStart(13, '0')}_${String(this.chunkCounter % 1000).padStart(3, '0')}_${this.clientId.slice(-4)}`;
 
@@ -1913,7 +1868,6 @@
           target.totalPoints = newTotalPts;
           return true;
         } catch (e) {
-          // 通信失敗時は未送信バッファの先頭へ戻して次回再送
           Object.keys(rawSnap).forEach(bid => {
             target.pendingRawByBoat[bid] = (rawSnap[bid] || []).concat(target.pendingRawByBoat[bid] || []);
           });
@@ -1938,7 +1892,7 @@
             if (this.modeSeg) { this.modeSeg.pendingRawByBoat = {}; this.modeSeg.pendingCount = 0; }
             this.closingModeSegs = [];
             this.flushing = false;
-            this.updateBadgeUI('他端末が代表記録中');
+            this.updateBadgeUI();
             return false;
           }
         }
@@ -1946,7 +1900,6 @@
         this.lastFlushMs = now;
         let allOk = true;
 
-        // 1) モード切替で確定待ちになっている旧モード記録を先にフラッシュ
         if (this.closingModeSegs.length > 0) {
           const closingQueue = this.closingModeSegs.splice(0, this.closingModeSegs.length);
           for (const seg of closingQueue) {
@@ -1958,7 +1911,6 @@
           }
         }
 
-        // 2) 現在進行中の ①1日トータル記録 と ②モード別記録 を並列フラッシュ
         if (forceImmediate || (this.daily && this.daily.pendingCount > 0) || (this.modeSeg && this.modeSeg.pendingCount > 0)) {
           const tasks = [];
           if (this.daily && this.daily.pendingCount > 0) {
@@ -1974,7 +1926,7 @@
         }
 
         this.flushing = false;
-        this.updateBadgeUI(allOk ? '' : '再送待機中');
+        this.updateBadgeUI();
         return allOk;
       }
     }
@@ -2088,9 +2040,7 @@
           if (typeof c.showPotentialLine === 'boolean') state.showPotentialLine = c.showPotentialLine;
           if (typeof c.showBoatAngleOnMap === 'boolean') state.showBoatAngleOnMap = c.showBoatAngleOnMap;
           if (typeof c.smooth60Fps === 'boolean') state.smooth60Fps = c.smooth60Fps;
-          if (typeof c.cloudAutoSave === 'boolean') state.cloudAutoSave = c.cloudAutoSave;
           if (typeof c.autoFollowEstWind === 'boolean') state.autoFollowEstWind = c.autoFollowEstWind;
-          if (typeof c.cloudDbUrl === 'string') state.cloudDbUrl = cleanDbUrl(c.cloudDbUrl);
           if (c.marks && typeof c.marks === 'object') {
             MARK_ORDER.forEach(id => {
               const saved = c.marks[id];
@@ -2104,6 +2054,10 @@
           }
         }
       } catch (e) {}
+
+      // Firebase URL と自動ログ保存はコード内定数 (DEFAULT_CLOUD_DB_URL) で常時有効に固定
+      state.cloudDbUrl = DEFAULT_CLOUD_DB_URL;
+      state.cloudAutoSave = true;
       try {
         const dbParam = cleanDbUrl(new URLSearchParams(location.search).get('db') || '');
         if (dbParam && dbParam.startsWith('https://')) state.cloudDbUrl = dbParam;
@@ -2121,8 +2075,8 @@
           startAccelWindowSec: state.startAccelWindowSec, startTimerBaseMin: state.startTimerBaseMin, startTimerFreeSec: state.startTimerFreeSec,
           showDarkMap: state.showDarkMap, showLaylines: state.showLaylines, showGrid: state.showGrid,
           showPotentialLine: state.showPotentialLine, showBoatAngleOnMap: state.showBoatAngleOnMap,
-          smooth60Fps: state.smooth60Fps, cloudAutoSave: state.cloudAutoSave,
-          autoFollowEstWind: state.autoFollowEstWind, cloudDbUrl: state.cloudDbUrl, marks: state.marks, updatedAt: Date.now()
+          smooth60Fps: state.smooth60Fps, cloudAutoSave: true,
+          autoFollowEstWind: state.autoFollowEstWind, cloudDbUrl: DEFAULT_CLOUD_DB_URL, marks: state.marks, updatedAt: Date.now()
         }));
       } catch (e) {}
     }
