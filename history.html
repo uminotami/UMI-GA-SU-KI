@@ -2820,9 +2820,46 @@
       }
     }
     // ==================== [前半ここまで：このすぐ下に後半コードを貼り付けてください] ====================
-    /* ============================================================
-       過去データ統合管理（①1日トータル ＋ ②モード別 ＋ 端末保存 ＋ デモ）
+/* ============================================================
+       過去データ統合管理（1日トータル ＆ モード別 日時順混在表示）
        ============================================================ */
+    function updateCloudHistoryBadgeUI() {
+      const b = document.getElementById('cloud-history-badge');
+      if (!b) return;
+      if (!state.cloudDbUrl) {
+        b.classList.remove('live-ok');
+        b.textContent = '☁ URL未設定';
+      } else if (state.cloudIndexStatus === 'loading') {
+        b.classList.remove('live-ok');
+        b.textContent = '⏳ 履歴取得中...';
+      } else if (state.cloudIndexStatus === 'ok') {
+        b.classList.add('live-ok');
+        b.textContent = `☁ クラウド ${state.cloudSessions.length}件`;
+      } else {
+        b.classList.remove('live-ok');
+        b.textContent = '⚠ オフライン';
+      }
+    }
+
+    // 1日トータル記録とモード別記録を分けず、日付・時刻の新しい順に1本のリストへ混在ソート
+    function sortCloudSessionsUnified(dailyList, modeList) {
+      const all = [...(dailyList || []), ...(modeList || [])];
+      all.sort((a, b) => {
+        const dateA = a.dateKey || (a.startedAt > 0 ? formatYmdSlash(a.startedAt) : '');
+        const dateB = b.dateKey || (b.startedAt > 0 ? formatYmdSlash(b.startedAt) : '');
+        if (dateA !== dateB) {
+          return dateB.localeCompare(dateA);
+        }
+        if (Boolean(a.isDailyTotal) !== Boolean(b.isDailyTotal)) {
+          return a.isDailyTotal ? -1 : 1;
+        }
+        const tA = Number(a.startedAt || a.updatedAt || 0);
+        const tB = Number(b.startedAt || b.updatedAt || 0);
+        return tB - tA;
+      });
+      return all;
+    }
+
     function createDefaultRosterSnapshot() {
       return DEFAULT_SAILORS.map((s, i) => ({
         loggerId: `LOG-${String(i + 1).padStart(2, '0')}`,
@@ -2838,7 +2875,6 @@
     function normalizeUserSavedSession(s, isImported = false) {
       if (!s || (!s.id && !s.meta)) return null;
 
-      // Firebase /sessionData/{id} の生JSONダンプ形式にも対応
       if (s.meta && s.chunks && typeof s.chunks === 'object') {
         const meta = s.meta;
         const metaStart = Number(meta.startedAt || Date.now());
@@ -2999,6 +3035,8 @@
     }
 
     function rebuildCombinedSessions() {
+      state.cloudSessions = sortCloudSessionsUnified(state.cloudDailySessions, state.cloudModeSessions);
+
       const seen = new Set();
       const combined = [];
       const pushUnique = (list) => {
@@ -3009,8 +3047,7 @@
         });
       };
       pushUnique(state.importedSessions);
-      pushUnique(state.cloudDailySessions);
-      pushUnique(state.cloudModeSessions);
+      pushUnique(state.cloudSessions);
       pushUnique(state.localUserSessions);
       pushUnique(cachedBuiltins.length ? cachedBuiltins : buildBuiltinSessions());
       state.sessions = combined;
@@ -3082,10 +3119,11 @@
       topBar.className = 'session-menu-bar';
       const stSpan = document.createElement('span');
       stSpan.className = 'session-menu-status';
+      const localSuffix = state.localUserSessions.length > 0 ? ` ／ 端末 ${state.localUserSessions.length}件` : '';
       stSpan.textContent = state.cloudDbUrl
         ? (state.cloudIndexStatus === 'loading'
           ? '⏳ クラウド履歴を取得中...'
-          : `☁ 1日計 ${state.cloudDailySessions.length}件 ／ モード別 ${state.cloudModeSessions.length}件`)
+          : `☁ クラウド ${state.cloudSessions.length}件${localSuffix}`)
         : `端末保存 ${state.localUserSessions.length}件（クラウド未設定）`;
 
       const refBtn = document.createElement('button');
@@ -3103,10 +3141,12 @@
 
       const appendGroup = (groupTitle, items) => {
         if (!items || items.length === 0) return;
-        const gl = document.createElement('div');
-        gl.className = 'session-group-label';
-        gl.textContent = groupTitle;
-        menu.appendChild(gl);
+        if (groupTitle) {
+          const gl = document.createElement('div');
+          gl.className = 'session-group-label';
+          gl.textContent = groupTitle;
+          menu.appendChild(gl);
+        }
 
         items.forEach(sess => {
           const opt = document.createElement('button');
@@ -3126,7 +3166,7 @@
           if (sess.isVirtualDaily) {
             const tag = document.createElement('span');
             tag.className = 'session-auto-tag';
-            tag.textContent = '日別集約';
+            tag.textContent = '1日計';
             topRow.appendChild(tag);
           } else if (!sess.isBuiltin) {
             const delBtn = document.createElement('span');
@@ -3155,8 +3195,8 @@
       };
 
       appendGroup('📂 JSON読込ログ', state.importedSessions);
-      appendGroup('📅 ① 1日トータル記録 (YYYY/MM/DD HH:MM - HH:MM)', state.cloudDailySessions);
-      appendGroup('⛵ ② モード別記録 (走り / スタート / レース)', state.cloudModeSessions);
+      // 1日トータル記録とモード別記録を分けず、日付・時間順で1つのリストに混在表示
+      appendGroup('☁ クラウド記録（日時順）', state.cloudSessions);
       appendGroup('💾 この端末の手動保存ログ', state.localUserSessions);
       appendGroup('🧪 内蔵デモ・サンプル履歴', cachedBuiltins);
     }
@@ -3241,8 +3281,6 @@
 
     /* ============================================================
        実測GPS航跡（1日トータル長時間ログ ＆ モード別ログ）再生構築
-       ・90分以下は0.5秒刻み、長時間1日トータル記録は動的ステップ(1s〜4s)で軽快に再生
-       ・5秒超の電波途絶・昼休み区間は inGap: true フラグで保持し破線描画に対応
        ============================================================ */
     function loadRealTrailsFromSession(sess) {
       const trailsObj = sess.trails || {};
@@ -3262,7 +3300,6 @@
       if (!Number.isFinite(minEpoch) || maxEpoch <= minEpoch + 500) return false;
 
       const durationSec = Math.max(5, Math.ceil((maxEpoch - minEpoch) / 1000));
-      // 長時間の1日トータル記録でもメモリを圧迫せず滑らかにシークできるようステップ間隔を自動調整
       const stepSec = durationSec <= 5400 ? 0.5 : (durationSec <= 14400 ? 1.0 : (durationSec <= 28800 ? 2.0 : 4.0));
       const invStep = 1 / stepSec;
       const builtBoats = [];
@@ -4393,7 +4430,6 @@
       const blinkOn = Math.floor(performance.now() / 380) % 2 === 0;
       const hasFocus = Boolean(state.focusedBoatId);
 
-      // 航跡描画（連続する途絶区間は1本の破線パスにまとめ、広域全表示時はLOD間引き）
       state.boats.forEach(boat => {
         if (!state.visibleBoatIds.has(boat.id)) return;
         const isFocused = boat.id === state.focusedBoatId;
@@ -4461,7 +4497,6 @@
         }
       });
 
-      // 艇ハル・セール番号・登り/下り角度ラベル描画
       state.boats.forEach(boat => {
         if (!state.visibleBoatIds.has(boat.id)) return;
         const pt = getPtAt(boat, state.currentTime);
@@ -4534,7 +4569,6 @@
         seaCtx.restore();
       });
 
-      // マーク描画
       MARK_ORDER.forEach(id => {
         const m = state.marks[id];
         if (!m || !m.active) return;
@@ -4849,7 +4883,7 @@
     }
 
     /* ============================================================
-       モード切替・終了ボタン・セッションロード（1日計＆モード別対応）
+       モード切替・終了ボタン・セッションロード
        ============================================================ */
     function syncModeUI() {
       document.querySelectorAll('#app-mode-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.appmode === state.appMode));
@@ -5571,8 +5605,8 @@
           if (ok && sParam && !initialLocalMatch) {
             if (sParam === 'today' && state.cloudDailySessions.length > 0) {
               await setSession(state.cloudDailySessions[0].id);
-            } else if (sParam === 'latest' && state.cloudModeSessions.length > 0) {
-              await setSession(state.cloudModeSessions[0].id);
+            } else if (sParam === 'latest' && state.cloudSessions.length > 0) {
+              await setSession(state.cloudSessions[0].id);
             } else if (state.cloudSessions.some(s => s.id === sParam)) {
               await setSession(sParam);
             }
